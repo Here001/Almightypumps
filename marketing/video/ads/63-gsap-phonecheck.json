@@ -1,0 +1,77 @@
+{
+  "name": "63-gsap-phonecheck",
+  "player": "gsap",
+  "background": "topo",
+  "palette": [
+    "#FF5A1F",
+    "#38BDF8"
+  ],
+  "transition": "rise",
+  "scenes": [
+    {
+      "type": "hook",
+      "duration": 2.8,
+      "title": "Will a US eSIM work on *my* phone?",
+      "effect": "type",
+      "vo": {
+        "en": "Will a US eSIM work on your phone?",
+        "pcm": "US eSIM go work for your phone?"
+      }
+    },
+    {
+      "type": "input",
+      "duration": 5.4,
+      "kicker": "Free phone check",
+      "title": "Check it *free* first",
+      "label": "Your phone's IMEI (dial *#06#)",
+      "value": "356938035643809",
+      "button": "Check my phone (free)",
+      "waiting": "With our team",
+      "buttonDone": "Checked",
+      "result": {
+        "title": "Your phone works",
+        "text": "We email you the answer",
+        "after": 1.0
+      },
+      "vo": {
+        "en": "Type your IMEI and our team checks it for free. No wallet money needed.",
+        "pcm": "Type your IMEI, our team go check am free. You no need put money for wallet."
+      }
+    },
+    {
+      "type": "list",
+      "duration": 3.6,
+      "title": "Then order with *confidence*",
+      "transition": "flip",
+      "items": [
+        {
+          "text": "Free, no top-up needed",
+          "icon": "wallet"
+        },
+        {
+          "text": "Answer sent to your email",
+          "icon": "mail"
+        },
+        {
+          "text": "Order straight from the answer",
+          "icon": "sim"
+        }
+      ],
+      "vo": {
+        "en": "Then order with confidence.",
+        "pcm": "Then you fit order without fear."
+      }
+    },
+    {
+      "type": "cta",
+      "duration": 4.2,
+      "title": "Check your phone *today*",
+      "button": "Sign up free",
+      "transition": "iris",
+      "vo": {
+        "en": "Almighty Pumps. Sign up free. Email or WhatsApp us.",
+        "pcm": "Almighty Pumps. Sign up free. Email or WhatsApp us."
+      }
+    }
+  ]
+}

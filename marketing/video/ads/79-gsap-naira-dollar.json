@@ -1,0 +1,86 @@
+{
+  "name": "79-gsap-naira-dollar",
+  "player": "gsap",
+  "background": "swirl",
+  "palette": [
+    "#FF5A1F",
+    "#22C55E"
+  ],
+  "transition": "zoom",
+  "scenes": [
+    {
+      "type": "hook",
+      "duration": 2.4,
+      "title": "Naira wallet. *Dollar view.*",
+      "effect": "split",
+      "vo": {
+        "en": "Naira wallet. Dollar view.",
+        "pcm": "Naira wallet. Dollar view."
+      }
+    },
+    {
+      "type": "toggle",
+      "duration": 5.0,
+      "kicker": "Your wallet",
+      "title": "Switch *₦ / $*",
+      "left": "₦",
+      "right": "$",
+      "labels": [
+        "Prices in Naira",
+        "See them in dollars",
+        "You still pay in Naira"
+      ],
+      "vo": {
+        "en": "See prices in dollars with one tap. You still pay in Naira.",
+        "pcm": "Tap once, see price for dollar. You go still pay for Naira."
+      }
+    },
+    {
+      "type": "bento",
+      "duration": 3.8,
+      "title": "Money *made easy*",
+      "transition": "flip",
+      "tiles": [
+        {
+          "icon": "card",
+          "color": "o",
+          "title": "Card",
+          "text": "Top up in seconds"
+        },
+        {
+          "icon": "wallet",
+          "color": "g",
+          "title": "Bank transfer",
+          "text": "Fund from your bank"
+        },
+        {
+          "icon": "arrow",
+          "color": "b",
+          "title": "Withdraw",
+          "text": "To your bank"
+        },
+        {
+          "icon": "eye",
+          "color": "v",
+          "title": "Hide balance",
+          "text": "One tap"
+        }
+      ],
+      "vo": {
+        "en": "Top up by card or bank transfer, and withdraw to your bank.",
+        "pcm": "Fund with card or bank transfer, and withdraw go your bank."
+      }
+    },
+    {
+      "type": "cta",
+      "duration": 4.2,
+      "title": "Open your wallet *free*",
+      "button": "Sign up free",
+      "transition": "iris",
+      "vo": {
+        "en": "Almighty Pumps. Sign up free. Email or WhatsApp us.",
+        "pcm": "Almighty Pumps. Sign up free. Email or WhatsApp us."
+      }
+    }
+  ]
+}

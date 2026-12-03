@@ -1,0 +1,109 @@
+{
+  "name": "60-gsap-island",
+  "player": "gsap",
+  "background": "paths",
+  "palette": [
+    "#FF5A1F",
+    "#6B3BFF"
+  ],
+  "transition": "rise",
+  "scenes": [
+    {
+      "type": "hook",
+      "duration": 2.6,
+      "title": "One app for *everything* digital",
+      "effect": "split",
+      "vo": {
+        "en": "One app for everything digital.",
+        "pcm": "One app for everything wey you need online."
+      }
+    },
+    {
+      "type": "island",
+      "duration": 5.6,
+      "kicker": "Live on Almighty Pumps",
+      "title": "Watch it _happen_",
+      "items": [
+        {
+          "icon": "trend",
+          "color": "o",
+          "title": "Boost Account",
+          "text": "Followers, likes, views",
+          "pill": "Live"
+        },
+        {
+          "icon": "chat",
+          "color": "g",
+          "title": "Verification code",
+          "text": "US number, SMS code",
+          "pill": "Live"
+        },
+        {
+          "icon": "sim",
+          "color": "b",
+          "title": "US eSIM",
+          "text": "Usually 30–45 minutes",
+          "pill": "Live"
+        },
+        {
+          "icon": "gift",
+          "color": "v",
+          "title": "Gift cards",
+          "text": "Official vouchers",
+          "pill": "Live"
+        }
+      ],
+      "vo": {
+        "en": "Boost your account, get a verification code, a US eSIM, gift cards...",
+        "pcm": "Boost your account, collect verification code, US eSIM, gift card..."
+      }
+    },
+    {
+      "type": "bento",
+      "duration": 3.8,
+      "title": "Pay in *Naira*",
+      "transition": "zoom",
+      "tiles": [
+        {
+          "icon": "wallet",
+          "color": "o",
+          "title": "Naira wallet",
+          "text": "Card or bank transfer"
+        },
+        {
+          "icon": "shield",
+          "color": "g",
+          "title": "Escrow P2P",
+          "text": "Money held safe"
+        },
+        {
+          "icon": "signal",
+          "color": "b",
+          "title": "Airtime & data",
+          "text": "All 4 networks"
+        },
+        {
+          "icon": "box",
+          "color": "v",
+          "title": "Send a package",
+          "text": "Any country"
+        }
+      ],
+      "vo": {
+        "en": "...and pay for all of it in Naira.",
+        "pcm": "...and you go pay everything for Naira."
+      }
+    },
+    {
+      "type": "cta",
+      "duration": 4.2,
+      "title": "Sign up in a minute",
+      "button": "Sign up free",
+      "transition": "iris",
+      "vo": {
+        "en": "Almighty Pumps. Sign up free. Email or WhatsApp us.",
+        "pcm": "Almighty Pumps. Sign up free. Email or WhatsApp us."
+      }
+    }
+  ]
+}

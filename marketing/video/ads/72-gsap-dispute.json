@@ -1,0 +1,79 @@
+{
+  "name": "72-gsap-dispute",
+  "player": "gsap",
+  "background": "ripples",
+  "palette": [
+    "#FF5A1F",
+    "#F43F5E"
+  ],
+  "transition": "glitch",
+  "scenes": [
+    {
+      "type": "hook",
+      "duration": 2.6,
+      "title": "Order went *wrong*?",
+      "effect": "glitch",
+      "vo": {
+        "en": "Something wrong with your order?",
+        "pcm": "Your order get wahala?"
+      }
+    },
+    {
+      "type": "hold",
+      "duration": 5.6,
+      "kicker": "P2P escrow",
+      "title": "Raise a *dispute*",
+      "button": "Hold to raise a dispute",
+      "icon": "alert",
+      "alerts": [
+        {
+          "title": "Your money stays held",
+          "text": "The seller isn't paid yet"
+        },
+        {
+          "title": "Our team reviews it",
+          "text": "Refund or release, fairly"
+        }
+      ],
+      "vo": {
+        "en": "Raise a dispute. Your money stays held while our team reviews both sides.",
+        "pcm": "Raise dispute. Your money go still dey with us while our team check both side."
+      }
+    },
+    {
+      "type": "list",
+      "duration": 3.6,
+      "title": "Rules that *protect* you",
+      "transition": "rise",
+      "items": [
+        {
+          "text": "Cancel and refund if not shipped in 72h",
+          "icon": "refresh"
+        },
+        {
+          "text": "Report a seller any time",
+          "icon": "alert"
+        },
+        {
+          "text": "No problem? Auto-release after 48h",
+          "icon": "clock"
+        }
+      ],
+      "vo": {
+        "en": "Rules that protect buyers and sellers.",
+        "pcm": "Rules wey protect buyer and seller."
+      }
+    },
+    {
+      "type": "cta",
+      "duration": 4.2,
+      "title": "Buy with *peace of mind*",
+      "button": "Sign up free",
+      "transition": "iris",
+      "vo": {
+        "en": "Almighty Pumps. Sign up free. Email or WhatsApp us.",
+        "pcm": "Almighty Pumps. Sign up free. Email or WhatsApp us."
+      }
+    }
+  ]
+}

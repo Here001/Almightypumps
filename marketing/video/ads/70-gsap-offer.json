@@ -1,0 +1,93 @@
+{
+  "name": "70-gsap-offer",
+  "player": "gsap",
+  "background": "grid",
+  "palette": [
+    "#FF5A1F",
+    "#EC4899"
+  ],
+  "transition": "flip",
+  "scenes": [
+    {
+      "type": "hook",
+      "duration": 2.6,
+      "title": "Price too high? *Make an offer.*",
+      "effect": "split",
+      "vo": {
+        "en": "Price too high? Make an offer.",
+        "pcm": "Price too cost? Price am."
+      }
+    },
+    {
+      "type": "chat",
+      "duration": 5.4,
+      "kicker": "P2P marketplace",
+      "title": "Haggle, *safely*",
+      "with": {
+        "name": "Seller",
+        "initial": "S",
+        "status": "Verified seller",
+        "color": "#EC4899"
+      },
+      "messages": [
+        {
+          "from": "me",
+          "label": "Your offer",
+          "text": "Here's my offer. My money is held."
+        },
+        {
+          "from": "them",
+          "label": "Counter-offer",
+          "text": "I can meet you halfway."
+        },
+        {
+          "from": "me",
+          "text": "Deal!"
+        },
+        {
+          "from": "sys",
+          "text": "Offer accepted. Trade started."
+        }
+      ],
+      "vo": {
+        "en": "Send your offer. The seller can accept, decline or counter.",
+        "pcm": "Send your price. Seller fit gree, refuse, or price you back."
+      }
+    },
+    {
+      "type": "list",
+      "duration": 3.8,
+      "title": "Your money is *safe*",
+      "transition": "rise",
+      "items": [
+        {
+          "text": "Held while the seller decides",
+          "icon": "lock"
+        },
+        {
+          "text": "Offers end after 24 hours",
+          "icon": "clock"
+        },
+        {
+          "text": "Not accepted? Money back",
+          "icon": "refresh"
+        }
+      ],
+      "vo": {
+        "en": "Your money is held while they decide. Not accepted? It comes back.",
+        "pcm": "We go hold your money while dem dey decide. If dem no gree, e go come back."
+      }
+    },
+    {
+      "type": "cta",
+      "duration": 4.2,
+      "title": "Make your offer",
+      "button": "Sign up free",
+      "transition": "iris",
+      "vo": {
+        "en": "Almighty Pumps. Sign up free. Email or WhatsApp us.",
+        "pcm": "Almighty Pumps. Sign up free. Email or WhatsApp us."
+      }
+    }
+  ]
+}

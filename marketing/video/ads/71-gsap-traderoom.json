@@ -1,0 +1,83 @@
+{
+  "name": "71-gsap-traderoom",
+  "player": "gsap",
+  "background": "beams",
+  "palette": [
+    "#FF5A1F",
+    "#60A5FA"
+  ],
+  "transition": "wipe",
+  "scenes": [
+    {
+      "type": "hook",
+      "duration": 2.6,
+      "title": "Track *every* step",
+      "effect": "flap",
+      "vo": {
+        "en": "Track every step of your order.",
+        "pcm": "Follow your order step by step."
+      }
+    },
+    {
+      "type": "order",
+      "duration": 5.2,
+      "kicker": "Trade room",
+      "title": "Know *where* it is",
+      "left": "P2P trade",
+      "code": "Escrow",
+      "heads": [
+        "Paid",
+        "Shipped",
+        "Checked",
+        "Complete"
+      ],
+      "steps": [
+        "Paid into escrow",
+        "Seller marks it shipped",
+        "You check your item",
+        "Seller gets paid"
+      ],
+      "vo": {
+        "en": "Paid, shipped, checked, complete. You see it all in the trade room.",
+        "pcm": "You pay, dem ship, you check am, e don complete. Everything dey for trade room."
+      }
+    },
+    {
+      "type": "chat",
+      "duration": 4.2,
+      "title": "Chat the *seller*",
+      "transition": "slide",
+      "with": {
+        "name": "Seller",
+        "initial": "S",
+        "status": "Verified seller",
+        "color": "#3B82F6"
+      },
+      "messages": [
+        {
+          "from": "me",
+          "text": "Has it left yet?"
+        },
+        {
+          "from": "them",
+          "text": "Shipped this morning!"
+        }
+      ],
+      "vo": {
+        "en": "And chat with the seller right there.",
+        "pcm": "And you fit chat seller for there."
+      }
+    },
+    {
+      "type": "cta",
+      "duration": 4.2,
+      "title": "Shop with *escrow*",
+      "button": "Sign up free",
+      "transition": "iris",
+      "vo": {
+        "en": "Almighty Pumps. Sign up free. Email or WhatsApp us.",
+        "pcm": "Almighty Pumps. Sign up free. Email or WhatsApp us."
+      }
+    }
+  ]
+}
