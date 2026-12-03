@@ -1,0 +1,81 @@
+{
+  "name": "76-gsap-ondelivery",
+  "player": "gsap",
+  "background": "metaballs",
+  "palette": [
+    "#FF5A1F",
+    "#22D3EE"
+  ],
+  "transition": "zoom",
+  "scenes": [
+    {
+      "type": "hook",
+      "duration": 2.6,
+      "title": "Only pay for what you *get*",
+      "effect": "blur",
+      "vo": {
+        "en": "Only pay for what you actually get.",
+        "pcm": "Na wetin you collect you go pay for."
+      }
+    },
+    {
+      "type": "gauge",
+      "duration": 5.0,
+      "kicker": "Pay on delivery",
+      "title": "We *hold*, then charge",
+      "level": 0.8,
+      "value": "Held",
+      "label": "while your order runs",
+      "then": {
+        "level": 0.08,
+        "value": "Done",
+        "label": "charged only for what arrived",
+        "color": [
+          "#34D399",
+          "#047857"
+        ]
+      },
+      "vo": {
+        "en": "We hold your money while your order runs, then charge only for what arrived.",
+        "pcm": "We go hold your money as your order dey run, then collect only for wetin land."
+      }
+    },
+    {
+      "type": "transfer",
+      "duration": 4.4,
+      "title": "The rest comes *back*",
+      "transition": "wipe",
+      "coin": "₦",
+      "from": {
+        "icon": "x",
+        "color": "r",
+        "label": "Not delivered"
+      },
+      "to": {
+        "icon": "wallet",
+        "color": "g",
+        "label": "Your wallet"
+      },
+      "lines": [
+        "Part delivered? Part refunded",
+        "Failed order? Full refund",
+        "Back in your wallet"
+      ],
+      "vo": {
+        "en": "Anything not delivered goes straight back to your wallet.",
+        "pcm": "Anything wey no land go return to your wallet."
+      }
+    },
+    {
+      "type": "cta",
+      "duration": 4.2,
+      "title": "Order *risk-free*",
+      "button": "Sign up free",
+      "transition": "flash",
+      "vo": {
+        "en": "Almighty Pumps. Sign up free. Email or WhatsApp us.",
+        "pcm": "Almighty Pumps. Sign up free. Email or WhatsApp us."
+      }
+    }
+  ]
+}

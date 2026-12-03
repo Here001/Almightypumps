@@ -1,0 +1,90 @@
+{
+  "name": "66-gsap-travel",
+  "player": "gsap",
+  "background": "warp",
+  "palette": [
+    "#FF5A1F",
+    "#3B82F6"
+  ],
+  "transition": "zoom",
+  "scenes": [
+    {
+      "type": "hook",
+      "duration": 2.4,
+      "title": "Travelling *tomorrow*?",
+      "effect": "drop",
+      "vo": {
+        "en": "Travelling tomorrow?",
+        "pcm": "You dey travel tomorrow?"
+      }
+    },
+    {
+      "type": "island",
+      "duration": 5.0,
+      "kicker": "Travel eSIM",
+      "title": "Data *before* you land",
+      "items": [
+        {
+          "icon": "globe",
+          "color": "b",
+          "title": "Pick your country",
+          "text": "Travel data plans",
+          "pill": "Instant"
+        },
+        {
+          "icon": "card",
+          "color": "o",
+          "title": "Pay in Naira",
+          "text": "From your wallet",
+          "pill": "Paid"
+        },
+        {
+          "icon": "sim",
+          "color": "g",
+          "title": "QR code ready",
+          "text": "Scan to install",
+          "pill": "Ready"
+        }
+      ],
+      "vo": {
+        "en": "Pick your country, pay in Naira, and your QR code is ready instantly.",
+        "pcm": "Pick the country, pay for Naira, your QR code go ready sharp sharp."
+      }
+    },
+    {
+      "type": "list",
+      "duration": 3.8,
+      "title": "Land *connected*",
+      "transition": "flip",
+      "items": [
+        {
+          "text": "No roaming surprises",
+          "icon": "signal"
+        },
+        {
+          "text": "Check your data use any time",
+          "icon": "eye"
+        },
+        {
+          "text": "Keep your Nigerian line too",
+          "icon": "phone"
+        }
+      ],
+      "vo": {
+        "en": "Land connected. Check your data any time.",
+        "pcm": "Land with data. Check your data anytime."
+      }
+    },
+    {
+      "type": "cta",
+      "duration": 4.2,
+      "title": "Travel *connected*",
+      "button": "Sign up free",
+      "transition": "flash",
+      "vo": {
+        "en": "Almighty Pumps. Sign up free. Email or WhatsApp us.",
+        "pcm": "Almighty Pumps. Sign up free. Email or WhatsApp us."
+      }
+    }
+  ]
+}

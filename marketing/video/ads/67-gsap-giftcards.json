@@ -1,0 +1,98 @@
+{
+  "name": "67-gsap-giftcards",
+  "player": "gsap",
+  "background": "ink",
+  "palette": [
+    "#FF5A1F",
+    "#8B5CF6"
+  ],
+  "transition": "rise",
+  "scenes": [
+    {
+      "type": "hook",
+      "duration": 2.4,
+      "title": "Gift cards in *Naira*",
+      "effect": "wave",
+      "vo": {
+        "en": "Gift cards, paid in Naira.",
+        "pcm": "Gift card, pay am for Naira."
+      }
+    },
+    {
+      "type": "cards",
+      "duration": 5.2,
+      "kicker": "Gift Cards & Subscriptions",
+      "title": "Pick. Pay. *Redeem.*",
+      "items": [
+        {
+          "name": "Gift card",
+          "text": "Shopping vouchers",
+          "tag": "Official",
+          "grad": [
+            "#FF5A1F",
+            "#B91C1C"
+          ]
+        },
+        {
+          "name": "Subscription",
+          "text": "Streaming and apps",
+          "tag": "Official",
+          "grad": [
+            "#6B3BFF",
+            "#1E3A8A"
+          ]
+        },
+        {
+          "name": "Game credit",
+          "text": "Top up your games",
+          "tag": "Official",
+          "grad": [
+            "#059669",
+            "#0E7490"
+          ]
+        }
+      ],
+      "vo": {
+        "en": "Official gift cards, subscriptions and game credit.",
+        "pcm": "Original gift card, subscription and game credit."
+      }
+    },
+    {
+      "type": "transfer",
+      "duration": 4.4,
+      "title": "Code *straight* to you",
+      "transition": "iris",
+      "coin": "₦",
+      "from": {
+        "icon": "wallet",
+        "color": "o",
+        "label": "Naira wallet"
+      },
+      "to": {
+        "icon": "gift",
+        "color": "v",
+        "label": "Your code"
+      },
+      "lines": [
+        "Paid from your wallet",
+        "Code saved in your Orders",
+        "Copy it and redeem"
+      ],
+      "vo": {
+        "en": "Pay from your wallet and your code goes straight to your Orders.",
+        "pcm": "Pay from your wallet, the code go enter your Orders sharp."
+      }
+    },
+    {
+      "type": "cta",
+      "duration": 4.2,
+      "title": "Buy a gift card *now*",
+      "button": "Sign up free",
+      "transition": "iris",
+      "vo": {
+        "en": "Almighty Pumps. Sign up free. Email or WhatsApp us.",
+        "pcm": "Almighty Pumps. Sign up free. Email or WhatsApp us."
+      }
+    }
+  ]
+}

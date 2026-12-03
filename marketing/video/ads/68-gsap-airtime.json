@@ -1,0 +1,88 @@
+{
+  "name": "68-gsap-airtime",
+  "player": "gsap",
+  "background": "shapes",
+  "palette": [
+    "#FF5A1F",
+    "#FACC15"
+  ],
+  "transition": "slide",
+  "scenes": [
+    {
+      "type": "hook",
+      "duration": 2.4,
+      "title": "Low on *airtime*?",
+      "effect": "drop",
+      "vo": {
+        "en": "Low on airtime?",
+        "pcm": "Your airtime don finish?"
+      }
+    },
+    {
+      "type": "confirm",
+      "duration": 5.0,
+      "kicker": "Airtime & data",
+      "title": "Top up in *one slide*",
+      "chips": [
+        "MTN",
+        "Airtel",
+        "Glo",
+        "9mobile"
+      ],
+      "pick": 0,
+      "label": "Slide to top up",
+      "done": "Airtime sent",
+      "vo": {
+        "en": "Pick your network, slide, and it's sent.",
+        "pcm": "Pick your network, slide am, e don enter."
+      }
+    },
+    {
+      "type": "bento",
+      "duration": 3.8,
+      "title": "Airtime *and* data",
+      "transition": "zoom",
+      "tiles": [
+        {
+          "icon": "signal",
+          "color": "o",
+          "title": "All 4 networks",
+          "text": "MTN, Airtel, Glo, 9mobile"
+        },
+        {
+          "icon": "bolt",
+          "color": "y",
+          "title": "Data bundles",
+          "text": "Stay online"
+        },
+        {
+          "icon": "wallet",
+          "color": "g",
+          "title": "From your wallet",
+          "text": "Pay in Naira"
+        },
+        {
+          "icon": "user",
+          "color": "b",
+          "title": "For anyone",
+          "text": "You or family"
+        }
+      ],
+      "vo": {
+        "en": "Airtime and data on all four networks, for you or your family.",
+        "pcm": "Airtime and data for all four network, for you or your people."
+      }
+    },
+    {
+      "type": "cta",
+      "duration": 4.2,
+      "title": "Top up *now*",
+      "button": "Sign up free",
+      "transition": "iris",
+      "vo": {
+        "en": "Almighty Pumps. Sign up free. Email or WhatsApp us.",
+        "pcm": "Almighty Pumps. Sign up free. Email or WhatsApp us."
+      }
+    }
+  ]
+}

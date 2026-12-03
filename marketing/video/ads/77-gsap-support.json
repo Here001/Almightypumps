@@ -1,0 +1,87 @@
+{
+  "name": "77-gsap-support",
+  "player": "gsap",
+  "background": "bokeh",
+  "palette": [
+    "#FF5A1F",
+    "#A855F7"
+  ],
+  "transition": "rise",
+  "scenes": [
+    {
+      "type": "hook",
+      "duration": 2.8,
+      "title": "Stuck? Talk to *a real person*",
+      "effect": "type",
+      "vo": {
+        "en": "Stuck? Talk to a real person.",
+        "pcm": "You hook? Talk to real person."
+      }
+    },
+    {
+      "type": "chat",
+      "duration": 5.6,
+      "kicker": "Help, inside the app",
+      "title": "We *answer*",
+      "with": {
+        "name": "Almighty Pumps Support",
+        "initial": "AP",
+        "status": "Here to help",
+        "color": "#FF5A1F"
+      },
+      "messages": [
+        {
+          "from": "me",
+          "text": "How do I install my eSIM?"
+        },
+        {
+          "from": "them",
+          "text": "Scan the QR in Orders. We'll walk you through it."
+        },
+        {
+          "from": "sys",
+          "text": "Sorted"
+        }
+      ],
+      "vo": {
+        "en": "Tap Help in the app, and our team walks you through it.",
+        "pcm": "Tap Help for the app, our team go show you how."
+      }
+    },
+    {
+      "type": "list",
+      "duration": 3.6,
+      "title": "Three ways to *reach us*",
+      "transition": "flip",
+      "items": [
+        {
+          "text": "Help button in the app",
+          "icon": "headset"
+        },
+        {
+          "text": "support@almightypumps.com",
+          "icon": "mail"
+        },
+        {
+          "text": "WhatsApp +234 708 665 1436",
+          "icon": "wa"
+        }
+      ],
+      "vo": {
+        "en": "Or email or WhatsApp us.",
+        "pcm": "Or email us, or WhatsApp us."
+      }
+    },
+    {
+      "type": "cta",
+      "duration": 4.2,
+      "title": "We're here to *help*",
+      "button": "Sign up free",
+      "transition": "iris",
+      "vo": {
+        "en": "Almighty Pumps. Sign up free. Email or WhatsApp us.",
+        "pcm": "Almighty Pumps. Sign up free. Email or WhatsApp us."
+      }
+    }
+  ]
+}

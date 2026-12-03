@@ -1,0 +1,74 @@
+{
+  "name": "73-gsap-seller",
+  "player": "gsap",
+  "background": "cubes",
+  "palette": [
+    "#FF5A1F",
+    "#F59E0B"
+  ],
+  "transition": "zoom",
+  "scenes": [
+    {
+      "type": "hook",
+      "duration": 2.6,
+      "title": "Sell to buyers who *trust* you",
+      "effect": "swoosh",
+      "vo": {
+        "en": "Sell to buyers who trust you.",
+        "pcm": "Sell give buyers wey trust you."
+      }
+    },
+    {
+      "type": "list",
+      "duration": 5.0,
+      "kicker": "Become a seller",
+      "title": "Open your *P2P shop*",
+      "items": [
+        {
+          "text": "Get verified once",
+          "icon": "shield"
+        },
+        {
+          "text": "Post ads with photos",
+          "icon": "store"
+        },
+        {
+          "text": "Fixed price or take offers",
+          "icon": "tag"
+        },
+        {
+          "text": "Paid when the buyer confirms",
+          "icon": "wallet"
+        }
+      ],
+      "vo": {
+        "en": "Get verified, post your ads, and get paid when the buyer confirms.",
+        "pcm": "Get verified, post your market, and collect your money when buyer confirm."
+      }
+    },
+    {
+      "type": "ring",
+      "duration": 4.2,
+      "title": "One simple *fee*",
+      "value": "7%",
+      "label": "seller fee, only when you sell",
+      "progress": 0.07,
+      "transition": "iris",
+      "vo": {
+        "en": "One simple seven percent fee, only when you sell.",
+        "pcm": "Na only seven percent we dey collect, and na when you sell."
+      }
+    },
+    {
+      "type": "cta",
+      "duration": 4.2,
+      "title": "Start selling",
+      "button": "Apply in Settings",
+      "transition": "iris",
+      "vo": {
+        "en": "Almighty Pumps. Sign up free. Email or WhatsApp us.",
+        "pcm": "Almighty Pumps. Sign up free. Email or WhatsApp us."
+      }
+    }
+  ]
+}

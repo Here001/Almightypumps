@@ -1,0 +1,98 @@
+{
+  "name": "61-gsap-boost",
+  "player": "gsap",
+  "background": "dotfield",
+  "palette": [
+    "#FF5A1F",
+    "#E1306C"
+  ],
+  "transition": "zoom",
+  "scenes": [
+    {
+      "type": "hook",
+      "duration": 2.6,
+      "title": "*Grow* your page",
+      "effect": "flap",
+      "vo": {
+        "en": "Want your page to grow?",
+        "pcm": "You want make your page grow?"
+      }
+    },
+    {
+      "type": "stack",
+      "duration": 5.4,
+      "kicker": "Boost Account",
+      "title": "Order. Relax. *Watch.*",
+      "label": "Order updates",
+      "items": [
+        {
+          "icon": "trend",
+          "color": "o",
+          "title": "Order placed",
+          "text": "Followers for your page",
+          "time": "now"
+        },
+        {
+          "icon": "refresh",
+          "color": "b",
+          "title": "In progress",
+          "text": "Delivery has started",
+          "time": "now"
+        },
+        {
+          "icon": "check",
+          "color": "g",
+          "title": "Completed",
+          "text": "Everything delivered",
+          "time": "now"
+        }
+      ],
+      "vo": {
+        "en": "Pick a service, place your order, and follow every update.",
+        "pcm": "Pick wetin you want, place order, and follow am as e dey move."
+      }
+    },
+    {
+      "type": "gauge",
+      "duration": 4.2,
+      "title": "Pay on *delivery*",
+      "level": 0.75,
+      "value": "Held",
+      "label": "while we deliver",
+      "then": {
+        "level": 0.12,
+        "value": "Charged",
+        "label": "only for what arrives",
+        "color": [
+          "#34D399",
+          "#047857"
+        ]
+      },
+      "legend": [
+        {
+          "color": "#FF5A1F",
+          "label": "Money held"
+        },
+        {
+          "color": "#10B981",
+          "label": "Charged when delivered"
+        }
+      ],
+      "vo": {
+        "en": "Your money is held, and you're only charged for what's delivered.",
+        "pcm": "We go hold your money. Na wetin dem deliver you go pay for."
+      }
+    },
+    {
+      "type": "cta",
+      "duration": 4.2,
+      "title": "Boost your account *today*",
+      "button": "Sign up free",
+      "transition": "flash",
+      "vo": {
+        "en": "Almighty Pumps. Sign up free. Email or WhatsApp us.",
+        "pcm": "Almighty Pumps. Sign up free. Email or WhatsApp us."
+      }
+    }
+  ]
+}

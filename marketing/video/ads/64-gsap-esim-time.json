@@ -1,0 +1,70 @@
+{
+  "name": "64-gsap-esim-time",
+  "player": "gsap",
+  "background": "caustics",
+  "palette": [
+    "#FF5A1F",
+    "#06B6D4"
+  ],
+  "transition": "zoom",
+  "scenes": [
+    {
+      "type": "hook",
+      "duration": 2.6,
+      "title": "A US number. *No US trip.*",
+      "effect": "blur",
+      "vo": {
+        "en": "A US phone number, without the trip.",
+        "pcm": "US phone number, you no need travel go America."
+      }
+    },
+    {
+      "type": "ring",
+      "duration": 4.4,
+      "kicker": "US eSIM",
+      "title": "Ready *fast*",
+      "value": "30–45",
+      "label": "minutes, usually",
+      "progress": 0.75,
+      "vo": {
+        "en": "Your US eSIM is usually ready in thirty to forty-five minutes.",
+        "pcm": "Your US eSIM dey usually ready between thirty to forty-five minutes."
+      }
+    },
+    {
+      "type": "order",
+      "duration": 4.8,
+      "title": "From order to *online*",
+      "left": "US phone line",
+      "code": "eSIM",
+      "transition": "wipe",
+      "heads": [
+        "Ordered",
+        "Setting up",
+        "Delivered",
+        "You're live"
+      ],
+      "steps": [
+        "Order in Naira",
+        "Our team sets it up",
+        "QR code in your Orders",
+        "Scan it and you're live"
+      ],
+      "vo": {
+        "en": "Order in Naira, we set it up, you scan the QR code, and you're live.",
+        "pcm": "Order for Naira, we go set am up, you scan the QR, you don dey online."
+      }
+    },
+    {
+      "type": "cta",
+      "duration": 4.2,
+      "title": "Get your US number",
+      "button": "Sign up free",
+      "transition": "iris",
+      "vo": {
+        "en": "Almighty Pumps. Sign up free. Email or WhatsApp us.",
+        "pcm": "Almighty Pumps. Sign up free. Email or WhatsApp us."
+      }
+    }
+  ]
+}

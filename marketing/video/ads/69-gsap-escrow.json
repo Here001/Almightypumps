@@ -1,0 +1,83 @@
+{
+  "name": "69-gsap-escrow",
+  "player": "gsap",
+  "background": "mesh",
+  "palette": [
+    "#FF5A1F",
+    "#10B981"
+  ],
+  "transition": "rise",
+  "scenes": [
+    {
+      "type": "hook",
+      "duration": 2.6,
+      "title": "Buying from a *stranger* online?",
+      "effect": "glitch",
+      "vo": {
+        "en": "Buying from a stranger online?",
+        "pcm": "You wan buy from person wey you no know?"
+      }
+    },
+    {
+      "type": "transfer",
+      "duration": 5.2,
+      "kicker": "P2P escrow",
+      "title": "Your money waits *with us*",
+      "coin": "₦",
+      "from": {
+        "icon": "user",
+        "color": "z",
+        "label": "You pay"
+      },
+      "to": {
+        "icon": "shield",
+        "color": "g",
+        "label": "Held in escrow"
+      },
+      "lines": [
+        "Money held, not sent",
+        "Seller ships your item",
+        "You confirm, seller gets paid"
+      ],
+      "vo": {
+        "en": "With escrow, your money waits with us until you confirm your order.",
+        "pcm": "With escrow, your money go dey with us till you confirm say you don collect your thing."
+      }
+    },
+    {
+      "type": "list",
+      "duration": 3.8,
+      "title": "Safe *both* ways",
+      "transition": "wipe",
+      "items": [
+        {
+          "text": "Not shipped in 72 hours? Refund",
+          "icon": "refresh"
+        },
+        {
+          "text": "Problem? Raise a dispute",
+          "icon": "alert"
+        },
+        {
+          "text": "Verified sellers only",
+          "icon": "shield"
+        }
+      ],
+      "vo": {
+        "en": "Not shipped in seventy-two hours? You get a refund.",
+        "pcm": "If seller no ship for seventy-two hours, your money go come back."
+      }
+    },
+    {
+      "type": "cta",
+      "duration": 4.2,
+      "title": "Trade *safely*",
+      "button": "Sign up free",
+      "transition": "iris",
+      "vo": {
+        "en": "Almighty Pumps. Sign up free. Email or WhatsApp us.",
+        "pcm": "Almighty Pumps. Sign up free. Email or WhatsApp us."
+      }
+    }
+  ]
+}

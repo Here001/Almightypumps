@@ -1,0 +1,88 @@
+{
+  "name": "74-gsap-package",
+  "player": "gsap",
+  "background": "blueprint",
+  "palette": [
+    "#FF5A1F",
+    "#38BDF8"
+  ],
+  "transition": "rise",
+  "scenes": [
+    {
+      "type": "hook",
+      "duration": 2.6,
+      "title": "Send a package *anywhere*",
+      "effect": "split",
+      "vo": {
+        "en": "Send a package anywhere.",
+        "pcm": "Send package go anywhere."
+      }
+    },
+    {
+      "type": "order",
+      "duration": 5.4,
+      "kicker": "Send / receive a package",
+      "title": "Real couriers, *real tracking*",
+      "left": "Tracking code",
+      "code": "AP7K2M9QXD",
+      "heads": [
+        "Quoted",
+        "Booked",
+        "Picked up",
+        "Delivered"
+      ],
+      "steps": [
+        "Compare courier prices",
+        "Book and pay in Naira",
+        "Courier picks it up",
+        "Delivered"
+      ],
+      "vo": {
+        "en": "Compare couriers, book and pay in Naira, and track it to the door.",
+        "pcm": "Compare courier price, book am, pay for Naira, follow am reach the door."
+      }
+    },
+    {
+      "type": "bento",
+      "duration": 3.8,
+      "title": "From Lagos to *the world*",
+      "transition": "wipe",
+      "tiles": [
+        {
+          "icon": "globe",
+          "color": "b",
+          "title": "Any country",
+          "text": "To any country"
+        },
+        {
+          "icon": "box",
+          "color": "o",
+          "title": "10 g to 70 kg",
+          "text": "Small or big"
+        },
+        {
+          "icon": "pin",
+          "color": "g",
+          "title": "Public tracking",
+          "text": "almightypumps.com/track",
+          "wide": true
+        }
+      ],
+      "vo": {
+        "en": "Any country to any country, with tracking anyone can check.",
+        "pcm": "From any country to any country, and anybody fit track am."
+      }
+    },
+    {
+      "type": "cta",
+      "duration": 4.2,
+      "title": "Ship your package",
+      "button": "Sign up free",
+      "transition": "iris",
+      "vo": {
+        "en": "Almighty Pumps. Sign up free. Email or WhatsApp us.",
+        "pcm": "Almighty Pumps. Sign up free. Email or WhatsApp us."
+      }
+    }
+  ]
+}

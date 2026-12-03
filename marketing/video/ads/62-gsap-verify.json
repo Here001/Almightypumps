@@ -1,0 +1,75 @@
+{
+  "name": "62-gsap-verify",
+  "player": "gsap",
+  "background": "halftone",
+  "palette": [
+    "#FF5A1F",
+    "#22C55E"
+  ],
+  "transition": "wipe",
+  "scenes": [
+    {
+      "type": "hook",
+      "duration": 2.6,
+      "title": "Need a code from a *US number*?",
+      "effect": "glitch",
+      "vo": {
+        "en": "Need a verification code from a US number?",
+        "pcm": "You need verification code from US number?"
+      }
+    },
+    {
+      "type": "code",
+      "duration": 4.6,
+      "kicker": "Get Verification Code",
+      "title": "Your code, *on screen*",
+      "from": "New SMS",
+      "number": "To your US number",
+      "code": "482916",
+      "note": "Paid only when the code arrives",
+      "vo": {
+        "en": "Pick your app, get a US number, and the code lands right on your screen.",
+        "pcm": "Pick the app, collect US number, the code go land for your screen."
+      }
+    },
+    {
+      "type": "list",
+      "duration": 4.0,
+      "title": "No code? *No charge.*",
+      "transition": "slide",
+      "items": [
+        {
+          "text": "Pick the app you need",
+          "icon": "phone"
+        },
+        {
+          "text": "Get a US mobile number",
+          "icon": "sim"
+        },
+        {
+          "text": "The code shows on your screen",
+          "icon": "clock"
+        },
+        {
+          "text": "No code? Your money comes back",
+          "icon": "refresh"
+        }
+      ],
+      "vo": {
+        "en": "No code? Your money comes back.",
+        "pcm": "If code no come, your money go come back."
+      }
+    },
+    {
+      "type": "cta",
+      "duration": 4.2,
+      "title": "Get your code *now*",
+      "button": "Sign up free",
+      "transition": "iris",
+      "vo": {
+        "en": "Almighty Pumps. Sign up free. Email or WhatsApp us.",
+        "pcm": "Almighty Pumps. Sign up free. Email or WhatsApp us."
+      }
+    }
+  ]
+}

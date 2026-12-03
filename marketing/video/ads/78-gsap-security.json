@@ -1,0 +1,72 @@
+{
+  "name": "78-gsap-security",
+  "player": "gsap",
+  "background": "hexgrid",
+  "palette": [
+    "#FF5A1F",
+    "#22C55E"
+  ],
+  "transition": "glitch",
+  "scenes": [
+    {
+      "type": "hook",
+      "duration": 2.6,
+      "title": "Your account, *locked down*",
+      "effect": "glitch",
+      "vo": {
+        "en": "Your account, locked down.",
+        "pcm": "Your account dey locked, tight."
+      }
+    },
+    {
+      "type": "code",
+      "duration": 4.8,
+      "kicker": "Login security",
+      "title": "New device? *New code.*",
+      "from": "Almighty Pumps",
+      "number": "Sent to your email",
+      "label": "Your login code",
+      "code": "739204",
+      "note": "Only you can log in",
+      "vo": {
+        "en": "Logging in on a new device? We email you a code first.",
+        "pcm": "You dey log in from new phone? We go send code to your email first."
+      }
+    },
+    {
+      "type": "list",
+      "duration": 3.8,
+      "title": "Built to *protect* you",
+      "transition": "wipe",
+      "items": [
+        {
+          "text": "Codes on new devices",
+          "icon": "lock"
+        },
+        {
+          "text": "Log out other devices any time",
+          "icon": "phone"
+        },
+        {
+          "text": "Withdrawals checked against your name",
+          "icon": "shield"
+        }
+      ],
+      "vo": {
+        "en": "Log out other devices any time, and withdrawals are checked against your name.",
+        "pcm": "You fit log out other devices anytime, and we dey check withdrawal name."
+      }
+    },
+    {
+      "type": "cta",
+      "duration": 4.2,
+      "title": "Sign up *safely*",
+      "button": "Sign up free",
+      "transition": "iris",
+      "vo": {
+        "en": "Almighty Pumps. Sign up free. Email or WhatsApp us.",
+        "pcm": "Almighty Pumps. Sign up free. Email or WhatsApp us."
+      }
+    }
+  ]
+}

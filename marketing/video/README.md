@@ -79,3 +79,43 @@ Keep the claims true (no invented prices, customer numbers or reviews), the same
 `scenes.js` (scene types), `main.js` (timeline, transitions) and `overlay.css` (text). `render.mjs` serves
 the folder locally, opens the page in headless Chromium at each size, steps through the video frame by
 frame, and pipes the pictures and the sound into ffmpeg (H.264 MP4, ready for every social app).
+
+## GSAP player (ads 60–79)
+
+Scripts with `"player": "gsap"` use `player-gsap/` instead of the 3D player. It animates real web components with
+GSAP (`gsap` 3.15, free for commercial use under GSAP's standard "no charge" licence) on top of a moving
+background. The components and several backgrounds are re-drawn from Kokonut UI (MIT, see
+`player-gsap/KOKONUT-LICENSE.txt`). It renders fast: about 2 minutes per 16-second video in the cloud.
+
+```
+node render.mjs ads/63-gsap-phonecheck.json --formats 9x16
+```
+
+A script has a `background`, a `palette` (two colours), a `transition` (`rise`, `zoom`, `iris`, `wipe`, `flip`,
+`slide`, `flash`, `glitch`) and `scenes`. Any scene can take `kicker`, `title` (with `*orange*` and `_marker_`
+words), `sub`, `effect` (`split`, `flap`, `glitch`, `type`, `swoosh`, `blur`, `drop`, `wave`), `transition` and
+`vo` ({en, pcm}: the voiceover lines that go into SCRIPTS.md).
+
+| type | what it shows | fields |
+| --- | --- | --- |
+| `hook` | big words with a text effect | `title`, `effect`, `icons` |
+| `island` | black pill that morphs between updates | `items` (icon, color, title, text, pill) |
+| `stack` | notifications landing, then fanning into a list | `label`, `items` (+ `time`) |
+| `transfer` | money moving between two ends, steps tick off | `from`, `to` (icon, color, label), `coin`, `lines` |
+| `order` | tracker card, bar fills step by step | `left`, `code`, `heads`, `steps` |
+| `confirm` | pick a chip, then slide to confirm | `chips`, `pick`, `label`, `done` |
+| `ring` | arc around a big number | `value`, `label`, `progress` or `segments`, `legend` |
+| `gauge` | liquid level, optional second phase | `level`, `value`, `label`, `then`, `legend` |
+| `bento` | tiles flipping into a grid | `tiles` (icon, color, title, text, wide, light) |
+| `cards` | glossy cards swiping away | `items` (name, text, tag, grad) |
+| `chat` | chat bubbles with typing dots | `with`, `messages` (from me/them/sys, text, label) |
+| `input` | field types itself, button, green result | `label`, `value`, `button`, `waiting`, `result` |
+| `code` | SMS card, digits roll into boxes | `from`, `number`, `label`, `code`, `note` |
+| `toggle` | ₦ / $ switch with rolling text | `left`, `right`, `labels` |
+| `list` | rows with ticks | `items` (text, icon) |
+| `hold` | hold-to-confirm button, then alerts | `button`, `icon`, `alerts` |
+| `cta` | extruded 3D logo, button, web address, email and WhatsApp | `title`, `button` |
+
+Backgrounds: `paths`, `dotfield`, `halftone`, `topo`, `flow`, `shapes`, `grid`, `beams`, `ripples`, `warp`,
+`cubes`, `blueprint`, `bokeh`, `hexgrid`, `constellation`, `flapboard` (canvas) and `caustics`, `ink`, `mesh`,
+`metaballs`, `swirl`, `silk` (WebGL). Icons are listed at the top of `player-gsap/scenes.js`.

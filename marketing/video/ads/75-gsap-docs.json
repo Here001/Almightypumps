@@ -1,0 +1,100 @@
+{
+  "name": "75-gsap-docs",
+  "player": "gsap",
+  "background": "flapboard",
+  "palette": [
+    "#FF5A1F",
+    "#14B8A6"
+  ],
+  "transition": "flip",
+  "scenes": [
+    {
+      "type": "hook",
+      "duration": 2.8,
+      "title": "*Free* invoices",
+      "effect": "flap",
+      "vo": {
+        "en": "Free invoices for your business.",
+        "pcm": "Free invoice for your business."
+      }
+    },
+    {
+      "type": "bento",
+      "duration": 5.0,
+      "kicker": "Business Documents",
+      "title": "Look *professional*",
+      "tiles": [
+        {
+          "icon": "doc",
+          "color": "o",
+          "title": "Invoice",
+          "text": "Bill your customers"
+        },
+        {
+          "icon": "check",
+          "color": "g",
+          "title": "Receipt",
+          "text": "Prove they paid"
+        },
+        {
+          "icon": "user",
+          "color": "b",
+          "title": "CV",
+          "text": "Land the job"
+        },
+        {
+          "icon": "eye",
+          "color": "v",
+          "title": "Live preview",
+          "text": "See it as you type"
+        },
+        {
+          "icon": "arrow",
+          "color": "w",
+          "title": "Download PDF or print",
+          "wide": true,
+          "light": true
+        }
+      ],
+      "vo": {
+        "en": "Make invoices, receipts and CVs with a live preview.",
+        "pcm": "Make invoice, receipt and CV, see am as you dey type."
+      }
+    },
+    {
+      "type": "list",
+      "duration": 3.6,
+      "title": "Free. *Really.*",
+      "transition": "rise",
+      "items": [
+        {
+          "text": "No charge to use",
+          "icon": "wallet"
+        },
+        {
+          "text": "Saved on your phone",
+          "icon": "phone"
+        },
+        {
+          "text": "Download as PDF",
+          "icon": "doc"
+        }
+      ],
+      "vo": {
+        "en": "Free to use, then download it as a PDF.",
+        "pcm": "E free. Download am as PDF."
+      }
+    },
+    {
+      "type": "cta",
+      "duration": 4.2,
+      "title": "Make your invoice *free*",
+      "button": "Open Business Documents",
+      "transition": "iris",
+      "vo": {
+        "en": "Almighty Pumps. Sign up free. Email or WhatsApp us.",
+        "pcm": "Almighty Pumps. Sign up free. Email or WhatsApp us."
+      }
+    }
+  ]
+}

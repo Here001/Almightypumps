@@ -1,0 +1,77 @@
+{
+  "name": "65-gsap-esim-state",
+  "player": "gsap",
+  "background": "flow",
+  "palette": [
+    "#FF5A1F",
+    "#A78BFA"
+  ],
+  "transition": "slide",
+  "scenes": [
+    {
+      "type": "hook",
+      "duration": 2.4,
+      "title": "Want a *Texas* number?",
+      "effect": "swoosh",
+      "vo": {
+        "en": "Want a number from Texas?",
+        "pcm": "You want number from Texas?"
+      }
+    },
+    {
+      "type": "confirm",
+      "duration": 5.0,
+      "kicker": "US eSIM",
+      "title": "You pick the *state*",
+      "chips": [
+        "Texas",
+        "California",
+        "New York",
+        "Florida",
+        "Georgia"
+      ],
+      "pick": 0,
+      "label": "Slide to order",
+      "done": "New number from Texas",
+      "vo": {
+        "en": "Getting a new US number? Pick the state you want it from.",
+        "pcm": "You dey collect new US number? Pick the state wey you like."
+      }
+    },
+    {
+      "type": "list",
+      "duration": 3.8,
+      "title": "Your number, *your way*",
+      "transition": "rise",
+      "items": [
+        {
+          "text": "Choose the state you want",
+          "icon": "pin"
+        },
+        {
+          "text": "Or keep your old US number",
+          "icon": "refresh"
+        },
+        {
+          "text": "Usually ready in 30–45 minutes",
+          "icon": "clock"
+        }
+      ],
+      "vo": {
+        "en": "Or keep your old US number. Usually ready in thirty to forty-five minutes.",
+        "pcm": "Or keep your old US number. E dey usually ready for thirty to forty-five minutes."
+      }
+    },
+    {
+      "type": "cta",
+      "duration": 4.2,
+      "title": "Pick your number *today*",
+      "button": "Sign up free",
+      "transition": "iris",
+      "vo": {
+        "en": "Almighty Pumps. Sign up free. Email or WhatsApp us.",
+        "pcm": "Almighty Pumps. Sign up free. Email or WhatsApp us."
+      }
+    }
+  ]
+}
