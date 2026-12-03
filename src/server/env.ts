@@ -39,7 +39,7 @@ const schema = z.object({
   ESIMACCESS_BASE_URL: z.string().url().optional().default("https://api.esimaccess.com"),
   // Resend (sends the 6-digit sign-up / new-device codes). Codes are off until RESEND_API_KEY is set.
   RESEND_API_KEY: z.string().optional().default(""),
-  EMAIL_FROM: z.string().optional().default("Almighty Pumps <no-reply@almightypumps.com>"),
+  EMAIL_FROM: z.string().optional().default("Almighty Pumps <support@almightypumps.com>"),
   RESEND_BASE_URL: z.string().url().optional().default("https://api.resend.com"), // local tests only
   // Vercel Blob file storage (ad photos). Set automatically by Vercel when the store is linked; empty = photos stay in the database.
   BLOB_READ_WRITE_TOKEN: z.string().optional().default(""),

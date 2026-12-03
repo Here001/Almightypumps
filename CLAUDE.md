@@ -226,6 +226,12 @@ Hosting on Vercel (functions in `fra1` next to the Frankfurt database).
 - eSIM STATE (2026-11-24, owner's request; migration 0039 `esim_orders.us_state`): customers getting a NEW number must pick
   the US state they want it from (`US_STATES` in src/core/esim.ts, select `#es-state` in Esim.tsx; not asked when keeping a
   number). Shown to the admin on the order ("New number from Texas") and in the new-order email. Neon dev has 0039; main not yet.
+- EMAILS LANDING IN SPAM (2026-12-03, owner's report): DNS checked in Vercel: Resend DKIM (`resend._domainkey`), `send` / `rsend`
+  CNAMEs, DMARC `p=none`, Zoho SPF/DKIM/MX all present, so the cause is mostly a one-month-old domain with no sending reputation.
+  Code: default EMAIL_FROM is now "Almighty Pumps <support@almightypumps.com>" (was no-reply@), emails are full HTML documents with a
+  hidden preheader and a footer (`wrap` in email.ts), code subject = "Your Almighty Pumps code: 123456". Owner told to: check Resend →
+  Domains is all "Verified", make sure the support@ mailbox exists, mark as "Not spam", and add Google Postmaster Tools. DMARC could
+  move to p=quarantine later (needs the owner's yes: live DNS).
 - Login security (2026-11-04): `PasswordInput.tsx` eye toggle on all password fields; "Remember me" on /login =
   30-day cookie + JWT claim r=1, otherwise a browser-session cookie with a 12h token (`startSession(userId, remember)`;
   password change / log-out-others keep the current choice); remembered email in localStorage `ap_login_email`
