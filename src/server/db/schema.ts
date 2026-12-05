@@ -49,7 +49,7 @@ export const holds = pgTable("holds", {
   amount: money("amount").notNull(),
   settled: money("settled").notNull().default(0),
   status: text("status").$type<"active" | "captured" | "released" | "partial">().notNull().default("active"),
-  purpose: text("purpose").$type<"smm_order" | "escrow" | "withdrawal" | "shop_order" | "sms_verify" | "esim_order" | "gift_card" | "airtime" | "travel_esim" | "shipping">().notNull(),
+  purpose: text("purpose").$type<"smm_order" | "escrow" | "withdrawal" | "shop_order" | "sms_verify" | "esim_order" | "gift_card" | "airtime" | "travel_esim" | "shipping" | "vcard">().notNull(),
   refId: uuid("ref_id"),
   createdAt: ts("created_at").notNull().defaultNow(),
   closedAt: ts("closed_at"),
@@ -246,6 +246,40 @@ export const trades = pgTable("trades", {
   cancelReason: text("cancel_reason"),
   cancelRequestedAt: ts("cancel_requested_at"),
   createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+/** Virtual dollar cards (drizzle/0040). Card numbers are never stored: only the provider's id and the last 4 digits. */
+export const cardHolders = pgTable("card_holders", {
+  userId: uuid("user_id").primaryKey().references(() => users.id),
+  detailsEnc: text("details_enc").notNull(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+export const virtualCards = pgTable("virtual_cards", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  publicId: serial("public_id").unique(),
+  userId: uuid("user_id").notNull().references(() => users.id),
+  providerCardId: text("provider_card_id"),
+  last4: text("last4"),
+  nameOnCard: text("name_on_card").notNull(),
+  currency: text("currency").notNull().default("USD"),
+  status: text("status").$type<"pending" | "active" | "frozen" | "closed" | "failed">().notNull().default("pending"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+export const virtualCardOps = pgTable("virtual_card_ops", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  cardId: uuid("card_id").notNull().references(() => virtualCards.id),
+  userId: uuid("user_id").notNull().references(() => users.id),
+  kind: text("kind").$type<"create" | "fund" | "close">().notNull(),
+  usdCents: integer("usd_cents").notNull(),
+  amountKobo: money("amount_kobo").notNull(),
+  feeKobo: money("fee_kobo").notNull().default(0),
+  rateKobo: money("rate_kobo").notNull(),
+  holdId: uuid("hold_id").references(() => holds.id),
+  status: text("status").$type<"pending" | "done" | "failed">().notNull().default("pending"),
+  error: text("error"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
 });
 
 /** Free "check my phone" requests for US eSIMs (drizzle/0038). */

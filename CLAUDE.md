@@ -232,6 +232,22 @@ Hosting on Vercel (functions in `fra1` next to the Frankfurt database).
   hidden preheader and a footer (`wrap` in email.ts), code subject = "Your Almighty Pumps code: 123456". Owner told to: check Resend →
   Domains is all "Verified", make sure the support@ mailbox exists, mark as "Not spam", and add Google Postmaster Tools. DMARC could
   move to p=quarantine later (needs the owner's yes: live DNS).
+- VIRTUAL DOLLAR CARDS (2026-12-05, owner's request; built for the PREVIEW before Flutterwave has approved card issuing; migration
+  0040 `card_holders`, `virtual_cards`, `virtual_card_ops` + holds purpose `vcard`). Provider = Flutterwave v3 virtual cards via the
+  existing `flutterwave()` helper (`src/server/vcards.ts`; POST /virtual-cards, GET /virtual-cards/:id, /fund, /withdraw,
+  /status/block|unblock, /terminate, /transactions; field names from memory: check `[vcards]` logs on the first real calls). Rules in
+  `src/core/vcards.ts` (tested): price = site dollar rate × (1 + markup) + create fee + top-up fee, rounded up to whole Naira; close
+  refund = site rate − cut. app_settings `virtual_cards` (`CardConfig`: markupBps 500, createFeeKobo ₦2,000, fundFeeBps 150,
+  refundCutBps 300, $5–$500, 2 cards, debitCurrency USD|NGN). Switch `cards` in SWITCHES, DEFAULT_OFF (on in Neon dev only).
+  Customer tile #cards (`VirtualCards.tsx`, group Buy): cardholder details once (name, DOB 18+, gender, title, phone; stored
+  encrypted with secretBox) → create (hold → provider → capture `revenue:vcard` / release) → card sheet: Show card number (fetched
+  live, rate limit `cardDetails`, hidden after 1 min), Add money, Freeze/Unfreeze, Payments (90 days), Close card (withdraw what's
+  left → `refund:vcard` to the wallet → terminate). CARD NUMBERS / CVV ARE NEVER STORED OR LOGGED and never shown to admins: only the
+  provider card id + last 4. Unclear provider answer (time-out / 5xx) = op stays `pending` with the money on hold, admins emailed,
+  settled by hand on /admin/cards (`AdminCards.tsx`: To check, Rate and fees, Cards; badge `cards`). Freeze and close work even when
+  the switch is off, and the #cards screen still opens by link. APIs /api/cards, /api/cards/[id]?view=balance|details|transactions,
+  /api/admin/cards; limits `cardOp` 10/h 30/day. NOT DONE YET: Flutterwave's approval + their card fees, declined-payment fees and
+  card webhooks, Terms/Privacy text for cards, per-customer BVN if Flutterwave requires it. Neon dev has 0040; main not yet.
 - Login security (2026-11-04): `PasswordInput.tsx` eye toggle on all password fields; "Remember me" on /login =
   30-day cookie + JWT claim r=1, otherwise a browser-session cookie with a 12h token (`startSession(userId, remember)`;
   password change / log-out-others keep the current choice); remembered email in localStorage `ap_login_email`
@@ -557,7 +573,7 @@ Hosting on Vercel (functions in `fra1` next to the Frankfurt database).
     usd auto, Instagram Likes/Live viewers 100% rules. NOT copied: dev's P2P category renamed "Accounts"
     (account sales are blocked); live keeps "Digital products". Re-star 3 TikTok follower services
     (Owlet ids 8277, 24221, 8619) after the first live sync. No users yet (owner signs up, then promote to admin).
-  - `dev` branch (`br-dawn-silence-ban4sxrz`): 0000–0039 applied (main: up to 0039; 0039 applied 2026-12-03 with owner's yes). Provider "Owlet"
+  - `dev` branch (`br-dawn-silence-ban4sxrz`): 0000–0040 applied (main: up to 0039; 0039 applied 2026-12-03 with owner's yes). Provider "Owlet"
     (`https://the-owlet.com/api/v2`, WITH the hyphen; theowlet.com is a different site, NGN, key env `SMM_PROVIDER_1_KEY`, markup 50%, owner
     adjusts it in /admin/providers). Owner's admin account: femiotedola227@gmail.com (signed up on the
     preview 2026-11-03; preview signup, DB and tracking confirmed working).

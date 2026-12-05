@@ -14,6 +14,7 @@ const DASHBOARD_ANCHORS: Record<string, string> = {
   invite: "Invite friends",
   docs: "Business documents",
   ship: "Send/Receive a package",
+  cards: "Virtual dollar cards",
   orders: "My orders",
   trades: "P2P Marketplace",
   wallet: "Wallet",

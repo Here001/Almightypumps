@@ -21,6 +21,7 @@ export const ADMIN_GROUPS: { title: string; items: Item[] }[] = [
       { href: "/admin/switches", label: "Services: order & on/off" },
       { href: "/admin/instant", label: "Gift cards · Airtime · Travel eSIMs", count: "instantStuck" },
       { href: "/admin/esim", label: "US eSIMs", count: "esim" },
+      { href: "/admin/cards", label: "Virtual cards", count: "cards" },
       { href: "/admin/verify", label: "Verification codes" },
       { href: "/admin/shipping", label: "Package delivery" },
       { href: "/admin/shop", label: "Shop", count: "shop" },

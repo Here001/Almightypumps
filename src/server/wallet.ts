@@ -82,7 +82,7 @@ export async function placeHold(
   tx: Tx,
   walletId: string,
   amount: Kobo,
-  purpose: "smm_order" | "escrow" | "withdrawal" | "shop_order" | "sms_verify" | "esim_order" | "gift_card" | "airtime" | "travel_esim" | "shipping",
+  purpose: "smm_order" | "escrow" | "withdrawal" | "shop_order" | "sms_verify" | "esim_order" | "gift_card" | "airtime" | "travel_esim" | "shipping" | "vcard",
   ref: Ref = {},
 ): Promise<string> {
   const w = (await lockWallets(tx, [walletId])).get(walletId)!;

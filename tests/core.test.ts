@@ -581,3 +581,29 @@ test("brandQrSvg puts the AP mark in the middle and leaves other SVGs alone", as
   assert.ok(out.includes("#FF5A1F") && out.endsWith("</svg>") && out.startsWith(svg.slice(0, -6)));
   assert.equal(brandQrSvg("<svg></svg>"), "<svg></svg>");
 });
+
+test("virtual cards: quote, refund and cardholder checks", async () => {
+  const { CARD_DEFAULTS: c, cardQuote, cardRefundKobo, usdToCents, checkHolder } = await import("../src/core/vcards.ts");
+  assert.equal(usdToCents("25.5"), 2550); assert.equal(usdToCents("$1,000"), 100000); assert.equal(usdToCents("-5"), null); assert.equal(usdToCents("1.234"), null);
+  const rate = 160_000; // ₦1,600 per $1
+  const q = cardQuote(1000, rate, c, "create");
+  assert.ok(!("error" in q));
+  if (!("error" in q)) {
+    assert.equal(q.cardRateKobo, 168_000);            // +5%
+    assert.equal(q.fxKobo, 1_680_000);                // $10 × ₦1,680
+    assert.equal(q.totalKobo, 1_680_000 + 200_000 + 25_200); // + ₦2,000 creation + 1.5%
+    assert.equal(q.totalKobo % 100, 0);
+  }
+  const f = cardQuote(1000, rate, c, "fund");
+  assert.ok(!("error" in f) && f.totalKobo === 1_680_000 + 25_200);
+  assert.ok("error" in cardQuote(100, rate, c, "fund")); assert.ok("error" in cardQuote(60_000, rate, c, "fund")); assert.ok("error" in cardQuote(1000, 0, c, "fund"));
+  assert.equal(cardRefundKobo(1000, rate, c), 1_552_000); // $10 × ₦1,600 − 3%
+  assert.equal(cardRefundKobo(0, rate, c), 0);
+  // the customer can never get back more than they paid for the same dollars
+  assert.ok(cardRefundKobo(1000, rate, c) < 1_680_000);
+  const now = new Date("2026-12-05T00:00:00Z");
+  const good = { firstName: " Bayo ", lastName: "Ade-Ojo", dob: "1996-02-29", gender: "M", title: "MR", phone: "0803 123 4567" };
+  const r = checkHolder(good, now); assert.ok("ok" in r && r.ok.firstName === "Bayo" && r.ok.phone === "08031234567");
+  assert.ok("error" in checkHolder({ ...good, dob: "2010-01-01" }, now)); assert.ok("error" in checkHolder({ ...good, dob: "1995-02-30" }, now));
+  assert.ok("error" in checkHolder({ ...good, firstName: "B4yo" }, now)); assert.ok("error" in checkHolder({ ...good, gender: "X" }, now));
+});

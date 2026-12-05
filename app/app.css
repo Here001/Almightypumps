@@ -774,3 +774,15 @@ html[data-theme="light"]:has(.app-shell) body { background: var(--bg); }
 .es-guide details { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
 .es-guide summary { font-weight: 600; cursor: pointer; }
 .es-qr img { background: #fff; border-radius: 12px; }
+
+/* Virtual dollar cards (2026-12-05) */
+.vcard-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.vcard { width: 100%; aspect-ratio: 1.586; max-width: 380px; display: flex; flex-direction: column; justify-content: space-between; padding: 18px; text-align: left; cursor: pointer;
+  border: 1px solid rgb(255 255 255 / 0.12); border-radius: 16px; background: linear-gradient(135deg, #1B1F2A 0%, #0E1116 60%, #2A1408 100%); color: #F4F2EE; font: inherit; }
+.vcard:focus-visible { outline: 2px solid #FF5A1F; outline-offset: 3px; }
+.vcard.frozen { filter: grayscale(0.8); opacity: 0.8; }
+.vcard-top, .vcard-bottom { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
+.vcard-top .logo-mark { width: 30px; height: 30px; }
+.vcard-num { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 19px; letter-spacing: 0.08em; white-space: nowrap; }
+.vcard-bottom { text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.85; }
+.vcard-details { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; }

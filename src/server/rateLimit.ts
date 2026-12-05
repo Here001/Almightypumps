@@ -35,6 +35,9 @@ export const LIMITS = {
   emailCodeUserDay: { max: 20, windowSec: DAY },
   emailCodeIp: { max: 60, windowSec: HOUR },           // codes emailed from one network
   emailCodeCheck: { max: 60, windowSec: 15 * MIN },    // code guesses from one network (each code also allows only 5 tries)
+  cardOp: { max: 10, windowSec: HOUR },                 // create / fund / freeze / close a virtual card
+  cardOpDay: { max: 30, windowSec: DAY },
+  cardDetails: { max: 20, windowSec: HOUR },            // showing a card's number
   imeiCheck: { max: 6, windowSec: HOUR },              // free phone checks for US eSIMs
   imeiCheckDay: { max: 12, windowSec: DAY },
   nameChange: { max: 12, windowSec: HOUR },
@@ -111,6 +114,9 @@ export const LIMIT_LABELS: Record<LimitName, string> = {
   emailCodeUserDay: "Login codes emailed to one account (daily)",
   emailCodeIp: "Login codes requested from one network",
   emailCodeCheck: "Code guesses from one network",
+  cardOp: "Virtual card actions (create, add money, freeze, close)",
+  cardOpDay: "Virtual card actions (daily)",
+  cardDetails: "Showing a virtual card's number",
   imeiCheck: "Free eSIM phone checks",
   imeiCheckDay: "Free eSIM phone checks (daily)",
   nameChange: "Name change requests",

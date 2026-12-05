@@ -60,6 +60,15 @@ export const HUB_SERVICES: HubService[] = [
     status: "live",
   },
   {
+    id: "cards",
+    group: "buy",
+    short: "Dollar cards for paying online",
+    title: "Virtual Dollar Cards",
+    description: "Create a virtual dollar card from your wallet and pay online: subscriptions, apps, ads and shopping.",
+    icon: "M3 6h18a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM2 10h20M6 15h4",
+    status: "live",
+  },
+  {
     id: "sell",
     group: "sell",
     short: "Cards or crypto to Naira",
