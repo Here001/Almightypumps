@@ -249,7 +249,7 @@ Hosting on Vercel (functions in `fra1` next to the Frankfurt database).
   /api/admin/cards; limits `cardOp` 10/h 30/day. NOT DONE YET: Flutterwave's approval + their card fees, declined-payment fees and
   card webhooks, Terms/Privacy text for cards, per-customer BVN if Flutterwave requires it. Neon dev and main have 0040 (main 2026-12-05, owner's yes; the switch is OFF on live).
 - SECOND CARD COMPANY: SUDO AFRICA (2026-12-05, owner: "still no response from Flutterwave, build the backup"; migration 0041
-  `virtual_cards.provider` flutterwave|sudo + `provider_account_id`; ON DEV/PREVIEW ONLY, not live yet). `src/server/cardProviders.ts`
+  `virtual_cards.provider` flutterwave|sudo + `provider_account_id`; code live 2026-12-05 with owner's yes; cards switch still OFF on live, Flutterwave still the default). `src/server/cardProviders.ts`
   = `CardProvider` interface (create/get/fund/freeze/close/transactions/secrets) with `flw` and `sudoProvider`; vcards.ts calls
   `providerOf(card.provider)`, so old cards stay with the company that made them. Admin › Virtual cards › "Card company" picks who
   makes NEW cards (`CardConfig.provider`, default flutterwave) and shows Sudo's dollar balance. Sudo (docs.sudo.africa; live
@@ -591,7 +591,7 @@ Hosting on Vercel (functions in `fra1` next to the Frankfurt database).
     usd auto, Instagram Likes/Live viewers 100% rules. NOT copied: dev's P2P category renamed "Accounts"
     (account sales are blocked); live keeps "Digital products". Re-star 3 TikTok follower services
     (Owlet ids 8277, 24221, 8619) after the first live sync. No users yet (owner signs up, then promote to admin).
-  - `dev` branch (`br-dawn-silence-ban4sxrz`): 0000–0041 applied (main: up to 0040; 0040 applied 2026-12-05 with owner's yes; 0041 = Sudo card provider, NOT on main yet). Provider "Owlet"
+  - `dev` branch (`br-dawn-silence-ban4sxrz`): 0000–0041 applied (main: up to 0041; 0040 applied 2026-12-05 with owner's yes; 0041 = Sudo card provider, on main 2026-12-05 with owner's yes). Provider "Owlet"
     (`https://the-owlet.com/api/v2`, WITH the hyphen; theowlet.com is a different site, NGN, key env `SMM_PROVIDER_1_KEY`, markup 50%, owner
     adjusts it in /admin/providers). Owner's admin account: femiotedola227@gmail.com (signed up on the
     preview 2026-11-03; preview signup, DB and tracking confirmed working).
