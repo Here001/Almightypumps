@@ -9,7 +9,7 @@ export default async function Page() {
     <>
       <div>
         <h1 style={{ fontSize: 28 }}>Virtual cards</h1>
-        <p className="muted">Dollar cards your customers create and fund from their wallet, issued through Flutterwave. Set your rate and fees here. Switch the service on or off in Services: order &amp; on/off.</p>
+        <p className="muted">Dollar cards your customers create and fund from their wallet, issued through the card company you pick below. Set your rate and fees here. Switch the service on or off in Services: order &amp; on/off.</p>
       </div>
       <AdminCards />
     </>

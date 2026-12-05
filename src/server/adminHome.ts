@@ -19,7 +19,8 @@ export async function adminCounts(db: Db): Promise<AdminCounts> {
     (select count(*) from withdrawals where status = 'requested')::int as withdrawals,
     (select count(*) from trades where status = 'DISPUTED')::int as disputes,
     (select count(*) from seller_reports where status = 'open')::int as reports,
-    (select count(*) from virtual_card_ops where status = 'pending' and created_at < now() - interval '3 minutes')::int as cards,
+    (select count(*) from virtual_card_ops o where o.status = 'pending' and o.created_at < now() - interval '3 minutes'
+      and not (o.kind = 'create' and exists (select 1 from virtual_cards c where c.id = o.card_id and c.provider_card_id is not null)))::int as cards,
     ((select count(*) from esim_orders where status = 'pending') + (select count(*) from imei_checks where status = 'pending'))::int as esim,
     (select count(*) from shop_orders where status = 'pending')::int as shop,
     (select count(*) from users where seller_status = 'pending')::int as sellers,

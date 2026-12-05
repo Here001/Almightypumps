@@ -8,6 +8,7 @@ import { sweepGiftOrders } from "@/server/giftCards";
 import { sweepTopups } from "@/server/airtime";
 import { sweepTravelOrders } from "@/server/travelEsim";
 import { payReferrals } from "@/server/referrals";
+import { refreshPendingCards } from "@/server/vcards";
 import { sweepTransfers } from "@/server/bankTransfer";
 import { movePhotosToBlob } from "@/server/listingImages";
 import { sweepShipments } from "@/server/shipping";
@@ -34,6 +35,7 @@ export const GET = route(async (req: Request) => {
     sweepTravelOrders(db).catch((e) => { console.error("[cron] travel sweep", e); return null; }),
   ]);
   // Invite bonuses for friends who have now spent enough.
+  const cards = await refreshPendingCards(db).catch((e) => { console.error("[cron] cards", e); return null; });
   const referrals = await payReferrals(db).catch((e) => { console.error("[cron] referrals", e); return null; });
   // Bank-transfer top-ups whose webhook didn't arrive.
   const transfers = await sweepTransfers(db).catch((e) => { console.error("[cron] transfers", e); return null; });
@@ -42,5 +44,5 @@ export const GET = route(async (req: Request) => {
   // Parcel tracking updates.
   const ships = await sweepShipments(db).catch((e) => { console.error("[cron] shipments", e); return null; });
   await alertStuckInstantOrders(db).catch((e) => console.error("[cron] stuck alert", e));
-  return { ...orders, shipmentsTracked: ships?.checked ?? 0, photosMoved: photos?.moved ?? 0, transfersChecked: transfers?.checked ?? 0, referralsPaid: referrals?.paid ?? 0, queuedSent: queued?.sent ?? 0, queuedWaiting: queued ? queued.queued - queued.sent - queued.refunded : 0, giftChecked: gift?.checked ?? 0, topupChecked: topup?.checked ?? 0, travelChecked: travel?.checked ?? 0, usdRateRefreshed: fx?.refreshed ?? false, verifyChecked: verify?.checked ?? 0 };
+  return { ...orders, shipmentsTracked: ships?.checked ?? 0, photosMoved: photos?.moved ?? 0, transfersChecked: transfers?.checked ?? 0, referralsPaid: referrals?.paid ?? 0, queuedSent: queued?.sent ?? 0, queuedWaiting: queued ? queued.queued - queued.sent - queued.refunded : 0, giftChecked: gift?.checked ?? 0, topupChecked: topup?.checked ?? 0, travelChecked: travel?.checked ?? 0, usdRateRefreshed: fx?.refreshed ?? false, verifyChecked: verify?.checked ?? 0, cardsSettled: cards?.settled ?? 0 };
 });

@@ -17,7 +17,7 @@ const schema = z.union([
   z.object({
     config: z.object({
       markupBps: z.number(), createFeeKobo: z.number(), fundFeeBps: z.number(), refundCutBps: z.number(),
-      minUsdCents: z.number(), maxUsdCents: z.number(), maxCards: z.number(), debitCurrency: z.enum(["USD", "NGN"]),
+      minUsdCents: z.number(), maxUsdCents: z.number(), maxCards: z.number(), debitCurrency: z.enum(["USD", "NGN"]), provider: z.enum(["flutterwave", "sudo"]),
     }).partial(),
   }),
 ]);

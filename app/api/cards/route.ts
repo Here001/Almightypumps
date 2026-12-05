@@ -18,7 +18,8 @@ export const GET = route(async () => {
 
 const usd = z.union([z.string().max(12), z.number()]);
 const schema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("holder"), firstName: z.string().max(60), lastName: z.string().max(60), dob: z.string().max(10), gender: z.string().max(1), title: z.string().max(4), phone: z.string().max(20) }),
+  z.object({ action: z.literal("holder"), firstName: z.string().max(60), lastName: z.string().max(60), dob: z.string().max(10), gender: z.string().max(1), title: z.string().max(4), phone: z.string().max(20),
+    address: z.string().max(120).optional(), city: z.string().max(60).optional(), state: z.string().max(60).optional(), postalCode: z.string().max(10).optional(), bvn: z.string().max(14).optional() }),
   z.object({ action: z.literal("create"), amount: usd }),
   z.object({ action: z.literal("fund"), cardId: z.string().uuid(), amount: usd }),
   z.object({ action: z.enum(["freeze", "unfreeze", "close"]), cardId: z.string().uuid() }),

@@ -1,8 +1,9 @@
 const CSP = [
   "default-src 'self'",
-  // Next.js needs inline scripts; no external scripts.
-  "script-src 'self' 'unsafe-inline'",
-  "frame-src 'none'",
+  // Next.js needs inline scripts.
+  // js.securepro.xyz = Sudo's "Secure Proxy": it draws a virtual card's number inside its own frame, so the number never touches our server.
+  "script-src 'self' 'unsafe-inline' https://js.securepro.xyz",
+  "frame-src https://js.securepro.xyz https://*.securepro.xyz https://*.verygoodvault.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https://*.reloadly.com https://*.public.blob.vercel-storage.com https:",

@@ -22,6 +22,12 @@ const schema = z.object({
   // The "secret hash" set in Flutterwave > Settings > Webhooks.
   FLUTTERWAVE_WEBHOOK_HASH: z.string().optional().default(""),
   FLUTTERWAVE_BASE_URL: z.string().url().optional().default("https://api.flutterwave.com/v3"), // local tests only
+  // Sudo Africa (backup issuer for virtual dollar cards). Sandbox: SUDO_BASE_URL=https://api.sandbox.sudo.cards
+  SUDO_API_KEY: z.string().optional().default(""),
+  SUDO_BASE_URL: z.string().url().optional().default("https://api.sudo.africa"),
+  SUDO_VAULT_ID: z.string().optional().default(""),
+  SUDO_USD_ACCOUNT_ID: z.string().optional().default(""),
+  SUDO_FUNDING_SOURCE_ID: z.string().optional().default(""),
   // TextVerified ("Get Verification Code"): API V2 key + the account's login email.
   TEXTVERIFIED_API_KEY: z.string().optional().default(""),
   TEXTVERIFIED_API_USERNAME: z.string().optional().default(""),

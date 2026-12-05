@@ -248,6 +248,24 @@ Hosting on Vercel (functions in `fra1` next to the Frankfurt database).
   the switch is off, and the #cards screen still opens by link. APIs /api/cards, /api/cards/[id]?view=balance|details|transactions,
   /api/admin/cards; limits `cardOp` 10/h 30/day. NOT DONE YET: Flutterwave's approval + their card fees, declined-payment fees and
   card webhooks, Terms/Privacy text for cards, per-customer BVN if Flutterwave requires it. Neon dev and main have 0040 (main 2026-12-05, owner's yes; the switch is OFF on live).
+- SECOND CARD COMPANY: SUDO AFRICA (2026-12-05, owner: "still no response from Flutterwave, build the backup"; migration 0041
+  `virtual_cards.provider` flutterwave|sudo + `provider_account_id`; ON DEV/PREVIEW ONLY, not live yet). `src/server/cardProviders.ts`
+  = `CardProvider` interface (create/get/fund/freeze/close/transactions/secrets) with `flw` and `sudoProvider`; vcards.ts calls
+  `providerOf(card.provider)`, so old cards stay with the company that made them. Admin › Virtual cards › "Card company" picks who
+  makes NEW cards (`CardConfig.provider`, default flutterwave) and shows Sudo's dollar balance. Sudo (docs.sudo.africa; live
+  https://api.sudo.africa, sandbox https://api.sandbox.sudo.cards): customer needs BVN + home address (`checkHolder(..., full)`;
+  BVN is sent once to POST /customers and NEVER stored, only `sudoCustomerId` in card_holders), POST /cards (whole dollars only, USD
+  MasterCard, debit = our USD settlement account), fund = POST /accounts/transfer into the card's account, freeze/close = PUT
+  /cards/{id}. A new card can be `pending` while Sudo verifies the customer: hold kept, op pending, card "Being set up",
+  `refreshPendingCards` (on view + sync-orders cron) captures or refunds with the reason and emails the customer; these don't count in
+  the admin badge. Card number/CVV for Sudo never touch our server: GET /cards/{id}/token → Sudo's Secure Proxy script
+  (js.securepro.xyz, vault id sandbox we0dsa28s / live vdl2xefo5) draws them in an iframe (`SecureField` in VirtualCards.tsx; CSP
+  script-src/frame-src allow securepro.xyz + verygoodvault.com: frame hosts are a best guess). Settlement account / funding source
+  are discovered and cached in app_settings `sudo_ids` (or env SUDO_USD_ACCOUNT_ID / SUDO_FUNDING_SOURCE_ID). Env: SUDO_API_KEY,
+  SUDO_BASE_URL (sandbox), SUDO_VAULT_ID. TESTED ONLY AGAINST A LOCAL STAND-IN (13 steps incl. pending/refused verification, 5xx,
+  close refund, old Flutterwave card after the switch); the secure card-number viewer and real field names need Sudo sandbox keys:
+  check `[sudo]` / `[vcards]` logs on the first real calls. Owner must: sign up at Sudo, finish business checks, fund a USD account,
+  put SUDO_API_KEY in Vercel, pick Sudo in the admin. Reported Sudo pricing (unconfirmed): ~$500/month for USD programmes + per-card fees.
 - Login security (2026-11-04): `PasswordInput.tsx` eye toggle on all password fields; "Remember me" on /login =
   30-day cookie + JWT claim r=1, otherwise a browser-session cookie with a 12h token (`startSession(userId, remember)`;
   password change / log-out-others keep the current choice); remembered email in localStorage `ap_login_email`
@@ -573,7 +591,7 @@ Hosting on Vercel (functions in `fra1` next to the Frankfurt database).
     usd auto, Instagram Likes/Live viewers 100% rules. NOT copied: dev's P2P category renamed "Accounts"
     (account sales are blocked); live keeps "Digital products". Re-star 3 TikTok follower services
     (Owlet ids 8277, 24221, 8619) after the first live sync. No users yet (owner signs up, then promote to admin).
-  - `dev` branch (`br-dawn-silence-ban4sxrz`): 0000–0040 applied (main: up to 0040; 0040 applied 2026-12-05 with owner's yes). Provider "Owlet"
+  - `dev` branch (`br-dawn-silence-ban4sxrz`): 0000–0041 applied (main: up to 0040; 0040 applied 2026-12-05 with owner's yes; 0041 = Sudo card provider, NOT on main yet). Provider "Owlet"
     (`https://the-owlet.com/api/v2`, WITH the hyphen; theowlet.com is a different site, NGN, key env `SMM_PROVIDER_1_KEY`, markup 50%, owner
     adjusts it in /admin/providers). Owner's admin account: femiotedola227@gmail.com (signed up on the
     preview 2026-11-03; preview signup, DB and tracking confirmed working).

@@ -607,3 +607,16 @@ test("virtual cards: quote, refund and cardholder checks", async () => {
   assert.ok("error" in checkHolder({ ...good, dob: "2010-01-01" }, now)); assert.ok("error" in checkHolder({ ...good, dob: "1995-02-30" }, now));
   assert.ok("error" in checkHolder({ ...good, firstName: "B4yo" }, now)); assert.ok("error" in checkHolder({ ...good, gender: "X" }, now));
 });
+
+test("virtual cards: Sudo needs a Nigerian home address and an 11-digit BVN", async () => {
+  const { checkHolder, validBvn } = await import("../src/core/vcards.ts");
+  const now = new Date("2026-12-05T00:00:00Z");
+  const base = { firstName: "Bayo", lastName: "Adeyemi", dob: "1996-05-14", gender: "M", title: "MR", phone: "08031234567" };
+  assert.ok("ok" in checkHolder(base, now));                       // Flutterwave: no address needed
+  assert.ok("error" in checkHolder(base, now, true));              // Sudo: address missing
+  const full = { ...base, address: " 4 Barnawa Close ", city: "Ikeja", state: "Lagos", postalCode: "100001" };
+  const r = checkHolder(full, now, true); assert.ok("ok" in r && r.ok.address === "4 Barnawa Close");
+  assert.ok("error" in checkHolder({ ...full, postalCode: "1000" }, now, true));
+  assert.ok("error" in checkHolder({ ...full, firstName: "Oluwaseunfunmilayoadebisi" }, now, true));
+  assert.equal(validBvn("222 1234 5678"), true); assert.equal(validBvn("2221234567"), false); assert.equal(validBvn("abcdefghijk"), false);
+});

@@ -15,10 +15,12 @@ export type CardConfig = {
   maxCards: number;
   /** Which of your Flutterwave balances pays for the dollars. */
   debitCurrency: "USD" | "NGN";
+  /** Which card company makes NEW cards (existing cards stay with the company that made them). */
+  provider: "flutterwave" | "sudo";
 };
 
 export const CARD_DEFAULTS: CardConfig = {
-  markupBps: 500, createFeeKobo: 200_000, fundFeeBps: 150, refundCutBps: 300, minUsdCents: 500, maxUsdCents: 50_000, maxCards: 2, debitCurrency: "USD",
+  markupBps: 500, createFeeKobo: 200_000, fundFeeBps: 150, refundCutBps: 300, minUsdCents: 500, maxUsdCents: 50_000, maxCards: 2, debitCurrency: "USD", provider: "flutterwave",
 };
 
 const up = (n: number) => Math.ceil(n);
@@ -53,10 +55,17 @@ export function cardRefundKobo(usdCents: number, rateKobo: number, cfg: CardConf
   return Math.floor((usdCents * rateKobo * (1 - cfg.refundCutBps / 10_000)) / 100 / 100) * 100;
 }
 
-export type HolderInput = { firstName: string; lastName: string; dob: string; gender: string; title: string; phone: string };
+export type HolderInput = {
+  firstName: string; lastName: string; dob: string; gender: string; title: string; phone: string;
+  /** Home address in Nigeria (needed by Sudo). */
+  address?: string; city?: string; state?: string; postalCode?: string;
+};
 
-/** The cardholder details the card company needs. Adults only. */
-export function checkHolder(h: HolderInput, today = new Date()): { ok: HolderInput } | { error: string } {
+/** A BVN is 11 digits. It is sent to the card company once and never stored by us. */
+export const validBvn = (bvn: string) => /^\d{11}$/.test(bvn.replace(/\s/g, ""));
+
+/** The cardholder details the card company needs. Adults only. `full` = also a Nigerian home address (Sudo). */
+export function checkHolder(h: HolderInput, today = new Date(), full = false): { ok: HolderInput } | { error: string } {
   const firstName = h.firstName.trim().replace(/\s+/g, " "), lastName = h.lastName.trim().replace(/\s+/g, " ");
   const name = /^[A-Za-z][A-Za-z' -]{1,39}$/;
   if (!name.test(firstName) || !name.test(lastName)) return { error: "Enter your first and last name as they appear on your ID (letters only)." };
@@ -70,5 +79,13 @@ export function checkHolder(h: HolderInput, today = new Date()): { ok: HolderInp
   if (!["MR", "MRS", "MISS", "MS"].includes(h.title)) return { error: "Choose a title." };
   const phone = h.phone.replace(/[\s-]/g, "");
   if (!/^(\+?234|0)[789]\d{9}$/.test(phone)) return { error: "Enter a Nigerian phone number, like 0803 123 4567." };
-  return { ok: { firstName, lastName, dob: h.dob, gender: h.gender, title: h.title, phone } };
+  const base = { firstName, lastName, dob: h.dob, gender: h.gender, title: h.title, phone };
+  if (!full) return { ok: base };
+  if (firstName.length > 20 || lastName.length > 20) return { error: "First and last name can be up to 20 letters each for this card." };
+  const address = (h.address ?? "").trim().replace(/\s+/g, " "), city = (h.city ?? "").trim(), state = (h.state ?? "").trim(), postalCode = (h.postalCode ?? "").trim();
+  if (address.length < 5 || address.length > 100) return { error: "Enter your home address (house number and street)." };
+  if (city.length < 2 || city.length > 40) return { error: "Enter your city or town." };
+  if (state.length < 2 || state.length > 40) return { error: "Choose your state." };
+  if (!/^\d{6}$/.test(postalCode)) return { error: "Enter your 6-digit postal code (for example 100001 for Lagos)." };
+  return { ok: { ...base, address, city, state, postalCode } };
 }

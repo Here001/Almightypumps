@@ -1,5 +1,5 @@
 /**
- * Virtual dollar cards, issued through Flutterwave's card API (the same account that takes payments).
+ * Virtual dollar cards, issued through a card company (Flutterwave or Sudo Africa: src/server/cardProviders.ts).
  *
  * Money: the customer pays Naira from their wallet (hold → card company → capture `revenue:vcard`, or release if the
  * card company says no). The dollars themselves come out of the owner's Flutterwave balance.
@@ -12,15 +12,15 @@
  *
  * Field names follow Flutterwave's v3 docs from memory: check `[vcards]` logs on the first real calls.
  */
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
-import { CARD_DEFAULTS, cardQuote, cardRefundKobo, centsLabel, checkHolder, type CardConfig, type HolderInput } from "@/core/vcards";
+import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { CARD_DEFAULTS, cardQuote, cardRefundKobo, centsLabel, checkHolder, validBvn, type CardConfig, type HolderInput } from "@/core/vcards";
 import { alertAdmins } from "./adminAlerts";
 import { readSetting, writeSetting } from "./appSettings";
+import { PROVIDERS, definiteNo, providerOf, providerReason as reason, sudoCreateCustomer, sudoUsdBalanceCents, type CardRef, type StoredHolder } from "./cardProviders";
 import { alertCustomer, alertNaira } from "./customerAlerts";
 import type { Db } from "./db";
 import { cardHolders, users, virtualCardOps, virtualCards } from "./db/schema";
 import { AppError, badRequest, notFound } from "./errors";
-import { flutterwave } from "./payments";
 import { getUsdRateKobo } from "./pricing";
 import { open, seal } from "./secretBox";
 import { alertSupplierFunds, isOutOfFunds } from "./supplierFunds";
@@ -41,40 +41,44 @@ export async function saveCardConfig(db: Db, input: Partial<CardConfig>) {
     maxUsdCents: n(input.maxUsdCents, 100, 1_000_000, cur.maxUsdCents),
     maxCards: n(input.maxCards, 1, 10, cur.maxCards),
     debitCurrency: input.debitCurrency === "NGN" || input.debitCurrency === "USD" ? input.debitCurrency : cur.debitCurrency,
+    provider: input.provider === "sudo" || input.provider === "flutterwave" ? input.provider : cur.provider,
   };
   if (next.maxUsdCents < next.minUsdCents) throw badRequest("The largest amount must be bigger than the smallest.");
   return writeSetting(db, KEY, next);
 }
 
-/* ---------------- Flutterwave ---------------- */
-
-type FlwCard = {
-  id: string; amount?: string | number; currency?: string; card_pan?: string; masked_pan?: string; cvv?: string; expiration?: string;
-  name_on_card?: string; address_1?: string; city?: string; state?: string; zip_code?: string; is_active?: boolean; card_type?: string;
-};
-type FlwTx = { id?: number; amount?: number; fee?: number; product?: string; gateway_reference_details?: string; reference?: string; response_message?: string; status?: string; narration?: string; indicator?: string; created_at?: string; currency?: string };
-
-/** True when the card company clearly said no (so it's safe to give the money back); false when we can't be sure. */
-function definiteNo(e: unknown): boolean {
-  if (!(e instanceof AppError) || e.code !== "PAYMENT_PROVIDER_ERROR") return false;
-  return !/^Flutterwave:\s*(|Gateway Time-?out|Bad Gateway|Internal Server Error|Service Unavailable)$/i.test(e.message.trim());
-}
-const reason = (e: unknown) => (e instanceof Error ? e.message : String(e)).replace(/^Flutterwave:\s*/, "").slice(0, 300);
-const cents = (v: unknown) => Math.max(0, Math.round(Number(v ?? 0) * 100));
-const last4 = (c: FlwCard) => (c.card_pan ?? c.masked_pan ?? "").replace(/\D/g, "").slice(-4) || null;
+const ref = (c: { providerCardId: string | null; providerAccountId: string | null }): CardRef => ({ providerCardId: c.providerCardId ?? "", providerAccountId: c.providerAccountId });
 
 /* ---------------- cardholder ---------------- */
 
-export async function getHolder(db: Db, userId: string): Promise<HolderInput | null> {
+export async function getHolder(db: Db, userId: string): Promise<StoredHolder | null> {
   const [h] = await db.select({ enc: cardHolders.detailsEnc }).from(cardHolders).where(eq(cardHolders.userId, userId));
   if (!h) return null;
-  try { return JSON.parse(open(h.enc)) as HolderInput; } catch { return null; }
+  try { return JSON.parse(open(h.enc)) as StoredHolder; } catch { return null; }
 }
 
-export async function saveHolder(db: Db, userId: string, input: HolderInput) {
-  const r = checkHolder(input);
-  if ("error" in r) throw badRequest(r.error);
-  const enc = seal(JSON.stringify(r.ok));
+/** Is this cardholder ready for the card company new cards are made with? */
+const holderReady = (h: StoredHolder | null, provider: CardConfig["provider"]) => Boolean(h && (provider !== "sudo" || h.sudoCustomerId));
+
+export async function saveHolder(db: Db, userId: string, input: HolderInput & { bvn?: string }) {
+  const cfg = await getCardConfig(db);
+  const full = cfg.provider === "sudo";
+  const r = checkHolder(input, new Date(), full);
+  if ("error" in r) throw badRequest(r.error ?? "Check your details.");
+  let stored: StoredHolder = r.ok;
+  if (full) {
+    // Sudo's card partner verifies the customer by BVN. We pass it on once and never keep it.
+    const bvn = (input.bvn ?? "").replace(/\s/g, "");
+    if (!validBvn(bvn)) throw badRequest("Enter your 11-digit BVN. The card company uses it to confirm it's you; we don't keep it.");
+    const [u] = await db.select({ email: users.email }).from(users).where(eq(users.id, userId));
+    if (!u) throw notFound("Account");
+    try { stored = { ...r.ok, sudoCustomerId: await sudoCreateCustomer({ ...r.ok, bvn }, u.email) }; }
+    catch (e) {
+      console.error("[vcards] sudo customer", reason(e));
+      throw badRequest(definiteNo(e) ? `The card company couldn't accept those details: ${reason(e)}` : "We couldn't reach the card company. Please try again in a minute.");
+    }
+  }
+  const enc = seal(JSON.stringify(stored));
   await db.insert(cardHolders).values({ userId, detailsEnc: enc }).onConflictDoUpdate({ target: cardHolders.userId, set: { detailsEnc: enc, updatedAt: new Date() } });
   return { saved: true };
 }
@@ -84,6 +88,7 @@ export async function saveHolder(db: Db, userId: string, input: HolderInput) {
 const cardView = (c: typeof virtualCards.$inferSelect) => ({ id: c.id, publicId: c.publicId, last4: c.last4, nameOnCard: c.nameOnCard, currency: c.currency, status: c.status, createdAt: c.createdAt });
 
 export async function cardsOverview(db: Db, userId: string) {
+  await refreshPendingCards(db, userId).catch((e) => console.error("[vcards] refresh", reason(e)));
   const [cfg, rateKobo, holder, cards, pending] = await Promise.all([
     getCardConfig(db), getUsdRateKobo(db), getHolder(db, userId),
     db.select().from(virtualCards).where(and(eq(virtualCards.userId, userId), inArray(virtualCards.status, ["pending", "active", "frozen", "closed"]))).orderBy(desc(virtualCards.createdAt)).limit(20),
@@ -95,7 +100,8 @@ export async function cardsOverview(db: Db, userId: string) {
     cardRateKobo: "error" in sample ? 0 : sample.cardRateKobo,
     rateKobo, createFeeKobo: cfg.createFeeKobo, fundFeeBps: cfg.fundFeeBps, markupBps: cfg.markupBps, refundCutBps: cfg.refundCutBps,
     minUsdCents: cfg.minUsdCents, maxUsdCents: cfg.maxUsdCents, maxCards: cfg.maxCards,
-    hasHolder: Boolean(holder), holderName: holder ? `${holder.firstName} ${holder.lastName}` : null,
+    provider: cfg.provider, needsBvn: cfg.provider === "sudo", wholeDollars: providerOf(cfg.provider).wholeDollars,
+    hasHolder: holderReady(holder, cfg.provider), holderName: holder ? `${holder.firstName} ${holder.lastName}` : null,
     cards: cards.map(cardView), waiting: pending[0]?.n ?? 0,
   };
 }
@@ -108,7 +114,7 @@ async function myCard(db: Db, userId: string, cardId: string) {
 }
 
 /** Take the customer's Naira on hold and record what we're about to ask the card company for. */
-async function begin(db: Db, userId: string, kind: "create" | "fund", usdCents: number, cardId: string | null, nameOnCard: string) {
+async function begin(db: Db, userId: string, kind: "create" | "fund", usdCents: number, cardId: string | null, nameOnCard: string, provider: CardConfig["provider"] = "flutterwave") {
   const [cfg, rateKobo] = await Promise.all([getCardConfig(db), getUsdRateKobo(db)]);
   const q = cardQuote(usdCents, rateKobo, cfg, kind);
   if ("error" in q) throw badRequest(q.error ?? "That amount isn't allowed.");
@@ -121,7 +127,7 @@ async function begin(db: Db, userId: string, kind: "create" | "fund", usdCents: 
     if (kind === "create") {
       const [open] = await tx.select({ n: sql<number>`count(*)::int` }).from(virtualCards).where(and(eq(virtualCards.userId, userId), inArray(virtualCards.status, ["pending", "active", "frozen"])));
       if (open.n >= cfg.maxCards) throw badRequest(`You can have up to ${cfg.maxCards} cards. Close one to create another.`);
-      const [c] = await tx.insert(virtualCards).values({ userId, nameOnCard }).returning({ id: virtualCards.id });
+      const [c] = await tx.insert(virtualCards).values({ userId, nameOnCard, provider }).returning({ id: virtualCards.id });
       id = c.id;
     }
     const [op] = await tx.insert(virtualCardOps).values({ cardId: id!, userId, kind, usdCents, amountKobo: q.totalKobo, feeKobo: q.feeKobo, rateKobo: q.cardRateKobo, holdId }).returning();
@@ -131,13 +137,13 @@ async function begin(db: Db, userId: string, kind: "create" | "fund", usdCents: 
 }
 
 /** The card company did it: take the held money as revenue. */
-async function finish(db: Db, opId: string, card: { providerCardId?: string; last4?: string | null } = {}) {
+async function finish(db: Db, opId: string, card: { providerCardId?: string; providerAccountId?: string | null; last4?: string | null } = {}) {
   await db.transaction(async (tx) => {
     const [op] = await tx.select().from(virtualCardOps).where(eq(virtualCardOps.id, opId)).for("update");
     if (!op || op.status !== "pending") return;
     if (op.holdId) await settleHold(tx, op.holdId, op.amountKobo, [{ walletId: await platformWalletId(tx), amount: op.amountKobo, kind: "revenue:vcard" }], { refType: "vcard_op", refId: op.id, idempotencyKey: `vcard:${op.id}:settle` });
     await tx.update(virtualCardOps).set({ status: "done", updatedAt: new Date() }).where(eq(virtualCardOps.id, op.id));
-    if (op.kind === "create") await tx.update(virtualCards).set({ status: "active", providerCardId: card.providerCardId ?? null, last4: card.last4 ?? null, updatedAt: new Date() }).where(eq(virtualCards.id, op.cardId));
+    if (op.kind === "create") await tx.update(virtualCards).set({ status: "active", updatedAt: new Date(), ...(card.providerCardId ? { providerCardId: card.providerCardId } : {}), ...(card.providerAccountId ? { providerAccountId: card.providerAccountId } : {}), ...(card.last4 ? { last4: card.last4 } : {}) }).where(eq(virtualCards.id, op.cardId));
   });
 }
 
@@ -153,133 +159,140 @@ async function fail(db: Db, opId: string, error: string) {
 }
 
 /** Shared ending for create / fund when the card company call threw. */
-async function onProviderError(db: Db, e: unknown, opId: string, userId: string, totalKobo: number): Promise<never> {
+async function onProviderError(db: Db, e: unknown, opId: string, userId: string, totalKobo: number, label = "Flutterwave"): Promise<never> {
   console.error("[vcards] provider error", reason(e));
   if (definiteNo(e)) {
     await fail(db, opId, reason(e));
     if (isOutOfFunds(reason(e))) {
-      await alertSupplierFunds(db, "Flutterwave (cards)", { amountKobo: totalKobo, adminPath: "/admin/cards", customerFacing: "Customers are told dollar cards are temporarily unavailable; nobody is charged." });
+      await alertSupplierFunds(db, `${label} (cards)`, { amountKobo: totalKobo, adminPath: "/admin/cards", customerFacing: "Customers are told dollar cards are temporarily unavailable; nobody is charged." });
       throw new AppError(503, "CARDS_UNAVAILABLE", "Dollar cards are temporarily unavailable. You haven't been charged. Please try again later.");
     }
     throw badRequest(`The card company couldn't do that: ${reason(e)}. You haven't been charged.`);
   }
   alertAdmins(db, "A virtual card request needs checking", [
     "The card company didn't answer clearly, so the customer's money is still on hold.",
-    "Check your Flutterwave dashboard, then mark it done or refund it on the Virtual cards page.",
+    `Check your ${label} dashboard, then mark it done or refund it on the Virtual cards page.`,
   ], "/admin/cards", { customerId: userId, amountKobo: totalKobo });
   throw new AppError(202, "CARD_PENDING", "We're still confirming this with the card company. Your money is on hold, not taken. We'll email you as soon as it's settled.");
 }
 
 export async function createCard(db: Db, userId: string, usdCents: number) {
+  const cfg = await getCardConfig(db);
+  const provider = providerOf(cfg.provider);
   const holder = await getHolder(db, userId);
-  if (!holder) throw badRequest("Add your details first, so the card can be made in your name.");
+  if (!holder || !holderReady(holder, cfg.provider)) throw badRequest("Add your details first, so the card can be made in your name.");
+  if (provider.wholeDollars && usdCents % 100 !== 0) throw badRequest("Enter a whole number of dollars for a new card, like 20 (no cents).");
   const [u] = await db.select({ email: users.email }).from(users).where(eq(users.id, userId));
   if (!u) throw notFound("Account");
   const nameOnCard = `${holder.firstName} ${holder.lastName}`;
-  const { op, cardId, cfg, totalKobo } = await begin(db, userId, "create", usdCents, null, nameOnCard);
-  let card: FlwCard;
-  try {
-    card = await flutterwave<FlwCard>("/virtual-cards", {
-      method: "POST",
-      body: JSON.stringify({
-        currency: "USD", amount: usdCents / 100, debit_currency: cfg.debitCurrency, billing_name: nameOnCard,
-        first_name: holder.firstName, last_name: holder.lastName, date_of_birth: holder.dob.replace(/-/g, "/"),
-        email: u.email, phone: holder.phone, title: holder.title, gender: holder.gender,
-      }),
-    });
-  } catch (e) { return onProviderError(db, e, op.id, userId, totalKobo); }
-  if (!card?.id) return onProviderError(db, new Error("no card id in the reply"), op.id, userId, totalKobo);
-  await finish(db, op.id, { providerCardId: String(card.id), last4: last4(card) });
+  const { op, cardId, totalKobo } = await begin(db, userId, "create", usdCents, null, nameOnCard, provider.id);
+  let made: Awaited<ReturnType<typeof provider.create>>;
+  try { made = await provider.create(db, { holder, email: u.email, usdCents, debitCurrency: cfg.debitCurrency }); }
+  catch (e) { return onProviderError(db, e, op.id, userId, totalKobo, provider.label); }
+  if (made.status === "pending") {
+    // The card company is still verifying the customer. Keep the money on hold; refreshPendingCards settles it either way.
+    await db.update(virtualCards).set({ providerCardId: made.providerCardId, providerAccountId: made.providerAccountId, last4: made.last4, updatedAt: new Date() }).where(eq(virtualCards.id, cardId));
+    return { cardId, charged: totalKobo, pending: true };
+  }
+  await finish(db, op.id, made);
   alertCustomer(db, userId, "Your dollar card is ready", [`Your virtual dollar card was created with ${centsLabel(usdCents)} on it. ${alertNaira(totalKobo)} was taken from your wallet.`, "Open Virtual Cards in your account to see the card number."], "cards");
-  return { cardId, charged: totalKobo };
+  return { cardId, charged: totalKobo, pending: false };
+}
+
+/**
+ * Cards the card company was still verifying: ask again. Verified → take the held money and tell the customer;
+ * refused → give the money back with the reason. Called when a customer opens their cards and from the cron.
+ */
+export async function refreshPendingCards(db: Db, userId?: string) {
+  const rows = await db.select({ op: virtualCardOps, card: virtualCards }).from(virtualCardOps).innerJoin(virtualCards, eq(virtualCards.id, virtualCardOps.cardId))
+    .where(and(eq(virtualCardOps.status, "pending"), eq(virtualCardOps.kind, "create"), isNotNull(virtualCards.providerCardId), ...(userId ? [eq(virtualCardOps.userId, userId)] : []))).limit(userId ? 5 : 50);
+  let settled = 0;
+  for (const { op, card } of rows) {
+    try {
+      const live = await providerOf(card.provider).get(db, ref(card));
+      if (live.status === "active" || live.status === "frozen") {
+        await finish(db, op.id, { last4: live.last4, providerAccountId: live.accountId });
+        alertCustomer(db, op.userId, "Your dollar card is ready", [`Your virtual dollar card passed the card company's checks and has ${centsLabel(op.usdCents)} on it. ${alertNaira(op.amountKobo)} was taken from your wallet.`, "Open Virtual Cards in your account to see the card number."], "cards");
+        settled++;
+      } else if (live.status === "closed") {
+        await fail(db, op.id, live.why || "The card company couldn't verify your details");
+        alertCustomer(db, op.userId, "We couldn't create your dollar card", [`The card company couldn't verify your details${live.why ? `: ${live.why}` : ""}.`, `${alertNaira(op.amountKobo)} is back in your wallet. Check your details (name, date of birth, BVN) under Virtual Cards and try again.`], "cards");
+        settled++;
+      }
+    } catch (e) { console.error("[vcards] pending check", reason(e)); }
+  }
+  return { checked: rows.length, settled };
 }
 
 export async function fundCard(db: Db, userId: string, cardId: string, usdCents: number) {
   const c = await myCard(db, userId, cardId);
   if (c.status !== "active" || !c.providerCardId) throw badRequest(c.status === "frozen" ? "Unfreeze this card before adding money." : "This card can't be topped up.");
+  const provider = providerOf(c.provider);
   const { op, cfg, totalKobo } = await begin(db, userId, "fund", usdCents, c.id, c.nameOnCard);
-  try {
-    await flutterwave<unknown>(`/virtual-cards/${encodeURIComponent(c.providerCardId)}/fund`, { method: "POST", body: JSON.stringify({ debit_currency: cfg.debitCurrency, amount: usdCents / 100 }) });
-  } catch (e) { return onProviderError(db, e, op.id, userId, totalKobo); }
+  try { await provider.fund(db, ref(c), usdCents, { debitCurrency: cfg.debitCurrency, reference: `ap-${op.id}` }); }
+  catch (e) { return onProviderError(db, e, op.id, userId, totalKobo, provider.label); }
   await finish(db, op.id);
   return { cardId: c.id, charged: totalKobo };
 }
 
-/** The live card from the card company. Never stored, never logged. */
-async function liveCard(providerCardId: string) {
-  return flutterwave<FlwCard>(`/virtual-cards/${encodeURIComponent(providerCardId)}`);
-}
-
 export async function cardBalance(db: Db, userId: string, cardId: string) {
   const c = await myCard(db, userId, cardId);
-  if (!c.providerCardId || c.status === "closed") return { balanceCents: 0 };
-  const live = await liveCard(c.providerCardId);
-  return { balanceCents: cents(live.amount) };
+  if (!c.providerCardId || (c.status !== "active" && c.status !== "frozen")) return { balanceCents: 0 };
+  const live = await providerOf(c.provider).get(db, ref(c));
+  return { balanceCents: live.balanceCents };
 }
 
-/** Card number, CVV, expiry and billing address, straight from the card company to the card's owner. */
+/**
+ * What the card's owner needs to pay with it. Flutterwave: the number and CVV pass through us on their way to the
+ * owner (never stored or logged). Sudo: we only hand over a short-lived token; the number is drawn in the customer's
+ * browser by Sudo's secure frame and never reaches our server.
+ */
 export async function cardDetails(db: Db, userId: string, cardId: string) {
   const c = await myCard(db, userId, cardId);
   if (!c.providerCardId || (c.status !== "active" && c.status !== "frozen")) throw badRequest("This card has no details to show.");
-  const live = await liveCard(c.providerCardId);
-  return {
-    number: live.card_pan ?? live.masked_pan ?? "", cvv: live.cvv ?? "", expiry: live.expiration ?? "", nameOnCard: live.name_on_card ?? c.nameOnCard,
-    address: [live.address_1, live.city, live.state].filter(Boolean).join(", "), zip: live.zip_code ?? "", balanceCents: cents(live.amount), brand: live.card_type ?? "",
-  };
+  return providerOf(c.provider).secrets(db, ref(c), c.nameOnCard, await getHolder(db, userId));
 }
 
 export async function cardTransactions(db: Db, userId: string, cardId: string) {
   const c = await myCard(db, userId, cardId);
   if (!c.providerCardId) return [];
-  const to = new Date(), from = new Date(to.getTime() - 90 * 86_400_000);
-  const d = (x: Date) => x.toISOString().slice(0, 10);
-  const rows = await flutterwave<FlwTx[]>(`/virtual-cards/${encodeURIComponent(c.providerCardId)}/transactions?from=${d(from)}&to=${d(to)}&index=1&size=30`).catch(() => [] as FlwTx[]);
-  return (Array.isArray(rows) ? rows : []).map((t) => ({
-    id: String(t.id ?? t.reference ?? ""), amountCents: cents(t.amount), credit: /^c/i.test(t.indicator ?? ""),
-    what: (t.gateway_reference_details || t.narration || t.product || "Card transaction").slice(0, 80), status: t.status ?? "", at: t.created_at ?? null,
-  }));
+  return providerOf(c.provider).transactions(db, ref(c));
 }
 
 export async function setFrozen(db: Db, userId: string, cardId: string, frozen: boolean) {
   const c = await myCard(db, userId, cardId);
   if (!c.providerCardId || (c.status !== "active" && c.status !== "frozen")) throw badRequest("This card can't be changed.");
   if ((c.status === "frozen") === frozen) return cardView(c);
-  try { await flutterwave<unknown>(`/virtual-cards/${encodeURIComponent(c.providerCardId)}/status/${frozen ? "block" : "unblock"}`, { method: "PUT" }); }
+  try { await providerOf(c.provider).freeze(db, ref(c), frozen); }
   catch (e) { throw badRequest(`The card company couldn't do that: ${reason(e)}.`); }
   const [u] = await db.update(virtualCards).set({ status: frozen ? "frozen" : "active", updatedAt: new Date() }).where(eq(virtualCards.id, c.id)).returning();
   return cardView(u);
 }
 
-/** Close a card for good: take back what's left on it, pay that into the wallet in Naira, then terminate the card. */
+/** Close a card for good: what's left on it comes off, is paid into the wallet in Naira, and the card is ended. */
 export async function closeCard(db: Db, userId: string, cardId: string) {
   const c = await myCard(db, userId, cardId);
   if (!c.providerCardId || (c.status !== "active" && c.status !== "frozen")) throw badRequest("This card is already closed.");
+  const provider = providerOf(c.provider);
   const [busy] = await db.select({ n: sql<number>`count(*)::int` }).from(virtualCardOps).where(and(eq(virtualCardOps.userId, userId), eq(virtualCardOps.status, "pending")));
   if (busy.n > 0) throw badRequest("Your last card request is still being processed. Please wait for it to finish.");
-  const [cfg, rateKobo, live] = await Promise.all([getCardConfig(db), getUsdRateKobo(db), liveCard(c.providerCardId).catch((e) => { throw badRequest(`We couldn't reach the card company: ${reason(e)}. Try again shortly.`); })]);
-  const left = cents(live.amount);
+  const [cfg, rateKobo, live] = await Promise.all([getCardConfig(db), getUsdRateKobo(db), provider.get(db, ref(c)).catch((e) => { throw badRequest(`We couldn't reach the card company: ${reason(e)}. Try again shortly.`); })]);
+  const left = live.balanceCents;
   const refundKobo = cardRefundKobo(left, rateKobo, cfg);
-  const pid = encodeURIComponent(c.providerCardId);
-  let opId: string | null = null;
-  if (left > 0) {
-    const [op] = await db.insert(virtualCardOps).values({ cardId: c.id, userId, kind: "close", usdCents: left, amountKobo: refundKobo, rateKobo }).returning({ id: virtualCardOps.id });
-    opId = op.id;
-    try { await flutterwave<unknown>(`/virtual-cards/${pid}/withdraw`, { method: "POST", body: JSON.stringify({ amount: left / 100 }) }); }
-    catch (e) {
-      if (definiteNo(e)) {
-        await db.update(virtualCardOps).set({ status: "failed", error: reason(e), updatedAt: new Date() }).where(eq(virtualCardOps.id, op.id));
-        throw badRequest(`The card company couldn't take the money off the card: ${reason(e)}. Nothing was changed.`);
-      }
-      alertAdmins(db, "A virtual card closure needs checking", ["The card company didn't answer clearly when taking the money off a card being closed.", `Left on the card: ${centsLabel(left)}. Check Flutterwave, then pay the customer back or mark it failed on the Virtual cards page.`], "/admin/cards", { customerId: userId, amountKobo: refundKobo });
-      throw new AppError(202, "CARD_PENDING", "We're still confirming this with the card company. We'll email you as soon as it's settled.");
+  const [op] = await db.insert(virtualCardOps).values({ cardId: c.id, userId, kind: "close", usdCents: left, amountKobo: refundKobo, rateKobo }).returning({ id: virtualCardOps.id });
+  let ended: boolean;
+  try { ended = (await provider.close(db, ref(c), left)).ended; }
+  catch (e) {
+    if (definiteNo(e)) {
+      await db.update(virtualCardOps).set({ status: "failed", error: reason(e), updatedAt: new Date() }).where(eq(virtualCardOps.id, op.id));
+      throw badRequest(`The card company couldn't close the card: ${reason(e)}. Nothing was changed.`);
     }
-    await payCloseRefund(db, op.id);
+    alertAdmins(db, "A virtual card closure needs checking", [`${provider.label} didn't answer clearly when a card was being closed.`, `Left on the card: ${centsLabel(left)}. Check ${provider.label}, then pay the customer back or mark it failed on the Virtual cards page.`], "/admin/cards", { customerId: userId, amountKobo: refundKobo });
+    throw new AppError(202, "CARD_PENDING", "We're still confirming this with the card company. We'll email you as soon as it's settled.");
   }
-  // The money is safe either way; ending the card is best-effort and can be repeated.
-  let ended = true;
-  try { await flutterwave<unknown>(`/virtual-cards/${pid}/terminate`, { method: "PUT" }); } catch (e) { ended = false; console.error("[vcards] terminate failed", reason(e)); }
+  await payCloseRefund(db, op.id);
   if (ended) await db.update(virtualCards).set({ status: "closed", updatedAt: new Date() }).where(eq(virtualCards.id, c.id));
-  return { closed: ended, refundedKobo: opId ? refundKobo : 0, leftCents: left };
+  return { closed: ended, refundedKobo: left > 0 ? refundKobo : 0, leftCents: left };
 }
 
 async function payCloseRefund(db: Db, opId: string) {
@@ -294,11 +307,15 @@ async function payCloseRefund(db: Db, opId: string) {
 /* ---------------- admin ---------------- */
 
 export async function adminCards(db: Db) {
+  await refreshPendingCards(db).catch((e) => console.error("[vcards] refresh", reason(e)));
+  const sudoInfo = PROVIDERS.sudo.configured()
+    ? await sudoUsdBalanceCents(db).then((c) => ({ configured: true, usdBalanceCents: c as number | null, error: null as string | null })).catch((e) => ({ configured: true, usdBalanceCents: null, error: reason(e) }))
+    : { configured: false, usdBalanceCents: null, error: null };
   const [config, rateKobo, cards, waiting, totals] = await Promise.all([
     getCardConfig(db), getUsdRateKobo(db),
-    db.select({ id: virtualCards.id, publicId: virtualCards.publicId, last4: virtualCards.last4, nameOnCard: virtualCards.nameOnCard, status: virtualCards.status, createdAt: virtualCards.createdAt, userId: users.id, name: users.name, email: users.email })
+    db.select({ id: virtualCards.id, publicId: virtualCards.publicId, provider: virtualCards.provider, last4: virtualCards.last4, nameOnCard: virtualCards.nameOnCard, status: virtualCards.status, createdAt: virtualCards.createdAt, userId: users.id, name: users.name, email: users.email })
       .from(virtualCards).innerJoin(users, eq(users.id, virtualCards.userId)).where(sql`${virtualCards.status} <> 'failed'`).orderBy(desc(virtualCards.createdAt)).limit(100),
-    db.select({ id: virtualCardOps.id, kind: virtualCardOps.kind, usdCents: virtualCardOps.usdCents, amountKobo: virtualCardOps.amountKobo, createdAt: virtualCardOps.createdAt, cardPublicId: virtualCards.publicId, last4: virtualCards.last4, userId: users.id, name: users.name, email: users.email })
+    db.select({ id: virtualCardOps.id, kind: virtualCardOps.kind, provider: virtualCards.provider, verifying: sql<boolean>`${virtualCardOps.kind} = 'create' and ${virtualCards.providerCardId} is not null`, usdCents: virtualCardOps.usdCents, amountKobo: virtualCardOps.amountKobo, createdAt: virtualCardOps.createdAt, cardPublicId: virtualCards.publicId, last4: virtualCards.last4, userId: users.id, name: users.name, email: users.email })
       .from(virtualCardOps).innerJoin(virtualCards, eq(virtualCards.id, virtualCardOps.cardId)).innerJoin(users, eq(users.id, virtualCardOps.userId))
       .where(eq(virtualCardOps.status, "pending")).orderBy(virtualCardOps.createdAt).limit(100),
     db.select({
@@ -308,7 +325,7 @@ export async function adminCards(db: Db) {
       refundedKobo: sql<number>`coalesce(sum(amount_kobo) filter (where status = 'done' and kind = 'close'), 0)::bigint`,
     }).from(virtualCardOps),
   ]);
-  return { config, rateKobo, cards, waiting, totals: { open: totals[0].open, loadedCents: totals[0].loadedCents, takenKobo: Number(totals[0].takenKobo), refundedKobo: Number(totals[0].refundedKobo) } };
+  return { config, rateKobo, cards, waiting, providers: { flutterwave: { configured: PROVIDERS.flutterwave.configured() }, sudo: sudoInfo }, totals: { open: totals[0].open, loadedCents: totals[0].loadedCents, takenKobo: Number(totals[0].takenKobo), refundedKobo: Number(totals[0].refundedKobo) } };
 }
 
 /** Settle an operation the card company never clearly answered, after the admin checked the Flutterwave dashboard. */
@@ -323,10 +340,11 @@ export async function adminSettleOp(db: Db, opId: string, outcome: "happened" | 
     await fail(db, op.id, "Admin: the card company never did it");
   } else {
     if (op.kind === "create") {
-      const pid = providerCardId?.trim();
-      if (!pid) throw badRequest("Paste the card's ID from your Flutterwave dashboard, so the customer can use it.");
-      const live = await liveCard(pid).catch((e) => { throw badRequest(`Flutterwave doesn't recognise that card ID: ${reason(e)}`); });
-      await finish(db, op.id, { providerCardId: pid, last4: last4(live) });
+      const [card] = await db.select().from(virtualCards).where(eq(virtualCards.id, op.cardId));
+      const pid = providerCardId?.trim() || card?.providerCardId;
+      if (!pid || !card) throw badRequest("Paste the card's ID from the card company's dashboard, so the customer can use it.");
+      const live = await providerOf(card.provider).get(db, { providerCardId: pid, providerAccountId: card.providerAccountId }).catch((e) => { throw badRequest(`The card company doesn't recognise that card ID: ${reason(e)}`); });
+      await finish(db, op.id, { providerCardId: pid, providerAccountId: live.accountId, last4: live.last4 });
     } else await finish(db, op.id);
   }
   alertCustomer(db, op.userId, "Your card request is settled", [outcome === "happened"

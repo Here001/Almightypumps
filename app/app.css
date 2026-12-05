@@ -786,3 +786,5 @@ html[data-theme="light"]:has(.app-shell) body { background: var(--bg); }
 .vcard-num { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 19px; letter-spacing: 0.08em; white-space: nowrap; }
 .vcard-bottom { text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.85; }
 .vcard-details { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; }
+.vcard-secure { display: inline-block; min-width: 180px; height: 24px; }
+.vcard-secure iframe { height: 24px; width: 100%; border: 0; }

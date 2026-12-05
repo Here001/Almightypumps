@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { cardQuote, cardRefundKobo, centsLabel, usdToCents, type CardConfig } from "@/core/vcards";
+import { NG_STATES } from "@/core/shipping";
 import { api } from "../api";
 import { useCurrency } from "./Currency";
 import { Copy, Sheet } from "./instantUi";
@@ -11,15 +12,17 @@ type Card = { id: string; publicId: number; last4: string | null; nameOnCard: st
 type Overview = {
   available: boolean; cardRateKobo: number; rateKobo: number; createFeeKobo: number; fundFeeBps: number; markupBps: number; refundCutBps: number;
   minUsdCents: number; maxUsdCents: number; maxCards: number; hasHolder: boolean; holderName: string | null; cards: Card[]; waiting: number;
+  provider: "flutterwave" | "sudo"; needsBvn: boolean; wholeDollars: boolean;
 };
-type Details = { number: string; cvv: string; expiry: string; nameOnCard: string; address: string; zip: string; balanceCents: number; brand: string };
+type Shared = { expiry: string; nameOnCard: string; address: string; zip: string; balanceCents: number };
+type Details = (Shared & { mode: "plain"; number: string; cvv: string }) | (Shared & { mode: "secure"; token: string; cardId: string; vaultId: string; script: string });
 type Tx = { id: string; amountCents: number; credit: boolean; what: string; status: string; at: string | null };
 type Msg = { ok: boolean; text: string } | null;
 
 const STATUS: Record<Card["status"], { label: string; tone: string }> = {
   pending: { label: "Being set up", tone: "info" }, active: { label: "Active", tone: "ok" }, frozen: { label: "Frozen", tone: "warn" }, closed: { label: "Closed", tone: "" },
 };
-const cfgOf = (o: Overview): CardConfig => ({ markupBps: o.markupBps, createFeeKobo: o.createFeeKobo, fundFeeBps: o.fundFeeBps, refundCutBps: o.refundCutBps, minUsdCents: o.minUsdCents, maxUsdCents: o.maxUsdCents, maxCards: o.maxCards, debitCurrency: "USD" });
+const cfgOf = (o: Overview): CardConfig => ({ markupBps: o.markupBps, createFeeKobo: o.createFeeKobo, fundFeeBps: o.fundFeeBps, refundCutBps: o.refundCutBps, minUsdCents: o.minUsdCents, maxUsdCents: o.maxUsdCents, maxCards: o.maxCards, debitCurrency: "USD", provider: o.provider });
 const group4 = (n: string) => n.replace(/\s/g, "").replace(/(.{4})/g, "$1 ").trim();
 
 /** Virtual dollar cards: create one from the wallet, add money, see the number, freeze or close it. */
@@ -52,9 +55,9 @@ export function VirtualCards({ balance, onAddMoney }: { balance: number; onAddMo
   async function create() {
     setBusy(true); setMsg(null);
     try {
-      await api("/api/cards", { action: "create", amount });
+      const made = await api<{ pending?: boolean }>("/api/cards", { action: "create", amount });
       setAmount("");
-      setMsg({ ok: true, text: "Your card is ready. Tap it below to see the card number." });
+      setMsg({ ok: true, text: made.pending ? "Almost there. The card company is checking your details, which can take a few minutes. Your money is on hold, not taken, and we'll email you when the card is ready." : "Your card is ready. Tap it below to see the card number." });
       await load(); router.refresh();
     } catch (e) { setMsg({ ok: false, text: (e as Error).message }); await load(); router.refresh(); }
     finally { setBusy(false); }
@@ -93,7 +96,7 @@ export function VirtualCards({ balance, onAddMoney }: { balance: number; onAddMo
               <dt>You can load</dt><dd>{centsLabel(data.minUsdCents)} to {centsLabel(data.maxUsdCents)} at a time</dd>
             </dl>
             {!data.hasHolder || editHolder ? (
-              <HolderForm onSaved={async () => { setEditHolder(false); await load(); }} onCancel={data.hasHolder ? () => setEditHolder(false) : undefined} />
+              <HolderForm full={data.needsBvn} onSaved={async () => { setEditHolder(false); await load(); }} onCancel={data.hasHolder ? () => setEditHolder(false) : undefined} />
             ) : full ? (
               <div className="empty">You have {data.maxCards} cards, the most allowed. Close one to create another.</div>
             ) : (
@@ -103,6 +106,7 @@ export function VirtualCards({ balance, onAddMoney }: { balance: number; onAddMo
                   <label htmlFor="vc-amount">How many dollars to put on the card?</label>
                   <input id="vc-amount" className="input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))} placeholder={`e.g. ${data.minUsdCents / 100 < 20 ? 20 : data.minUsdCents / 100}`} />
                   {amount && quote && "error" in quote && <span className="form-error" role="alert" style={{ padding: "6px 10px" }}>{quote.error}</span>}
+                  {data.wholeDollars && cents !== null && cents % 100 !== 0 && <span className="form-error" role="alert" style={{ padding: "6px 10px" }}>Enter whole dollars for a new card, like 20.</span>}
                   {amount && cents === null && <span className="form-error" role="alert" style={{ padding: "6px 10px" }}>Enter a dollar amount, like 25 or 25.50.</span>}
                 </div>
                 {quote && !("error" in quote) && (
@@ -121,7 +125,7 @@ export function VirtualCards({ balance, onAddMoney }: { balance: number; onAddMo
                     <button type="button" className="btn btn-primary" onClick={onAddMoney}>Add money</button>
                   </>
                 ) : (
-                  <button type="button" className="btn btn-primary" disabled={busy || !total} onClick={() => void create()}>{busy ? "Creating your card…" : total ? `Create card for ${charge(total)}` : "Enter an amount"}</button>
+                  <button type="button" className="btn btn-primary" disabled={busy || !total || (data.wholeDollars && (cents ?? 0) % 100 !== 0)} onClick={() => void create()}>{busy ? "Creating your card…" : total ? `Create card for ${charge(total)}` : "Enter an amount"}</button>
                 )}
               </>
             )}
@@ -146,8 +150,43 @@ export function VirtualCards({ balance, onAddMoney }: { balance: number; onAddMo
   );
 }
 
-function HolderForm({ onSaved, onCancel }: { onSaved: () => Promise<void>; onCancel?: () => void }) {
-  const [f, setF] = useState({ firstName: "", lastName: "", dob: "", gender: "", title: "", phone: "" });
+type SudoShow = { request: (o: Record<string, unknown>) => { render: (sel: string, css?: Record<string, unknown>) => void }; SERIALIZERS: { replace: (a: string, b: string) => unknown } };
+declare global { interface Window { SecureProxy?: { create: (vaultId: string) => SudoShow } } }
+
+/** Load the card company's secure viewer once. */
+function loadSecureProxy(src: string): Promise<void> {
+  if (window.SecureProxy) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const el = document.createElement("script");
+    el.src = src; el.async = true;
+    el.onload = () => resolve(); el.onerror = () => reject(new Error("load"));
+    document.head.appendChild(el);
+  });
+}
+
+/** One sensitive value (card number or CVV) drawn by the card company inside its own frame: it never touches our site's code. */
+function SecureField({ d, what }: { d: Extract<Details, { mode: "secure" }>; what: "number" | "cvv2" }) {
+  const id = `sp-${what}-${d.cardId.replace(/[^a-zA-Z0-9]/g, "")}`;
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let off = false;
+    loadSecureProxy(d.script).then(() => {
+      if (off || !window.SecureProxy) return;
+      const show = window.SecureProxy.create(d.vaultId);
+      show.request({
+        name: `${what}-text`, method: "GET", path: `/cards/${d.cardId}/secure-data/${what}`, headers: { Authorization: `Bearer ${d.token}` },
+        htmlWrapper: "text", jsonPathSelector: `data.${what}`,
+        serializers: what === "number" ? [show.SERIALIZERS.replace("(\\d{4})(\\d{4})(\\d{4})(\\d{4})", "$1 $2 $3 $4 ")] : [],
+      }).render(`#${id}`, { color: "#F4F2EE", "font-family": "ui-monospace, Menlo, monospace", "font-size": "17px", "letter-spacing": "0.04em" });
+    }).catch(() => { if (!off) setFailed(true); });
+    return () => { off = true; };
+  }, [d, what, id]);
+  if (failed) return <span className="form-error" role="alert" style={{ padding: "6px 10px" }}>Couldn&apos;t load the secure viewer. Check your connection and try again.</span>;
+  return <span id={id} className="vcard-secure" aria-label={what === "number" ? "Card number" : "CVV"} />;
+}
+
+function HolderForm({ onSaved, onCancel, full }: { onSaved: () => Promise<void>; onCancel?: () => void; full: boolean }) {
+  const [f, setF] = useState({ firstName: "", lastName: "", dob: "", gender: "", title: "", phone: "", address: "", city: "", state: "", postalCode: "", bvn: "" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((x) => ({ ...x, [k]: e.target.value }));
@@ -171,6 +210,19 @@ function HolderForm({ onSaved, onCancel }: { onSaved: () => Promise<void>; onCan
           <select id="vh-ge" className="input" value={f.gender} onChange={set("gender")} required><option value="">Choose</option><option value="M">Male</option><option value="F">Female</option></select></div>
       </div>
       <div className="field"><label htmlFor="vh-ph">Phone number</label><input id="vh-ph" className="input" inputMode="tel" value={f.phone} onChange={set("phone")} placeholder="0803 123 4567" autoComplete="tel" required /></div>
+      {full && (
+        <>
+          <div className="field"><label htmlFor="vh-ad">Home address</label><input id="vh-ad" className="input" value={f.address} onChange={set("address")} placeholder="House number and street" autoComplete="address-line1" required /></div>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <div className="field" style={{ flex: "1 1 140px" }}><label htmlFor="vh-ci">City or town</label><input id="vh-ci" className="input" value={f.city} onChange={set("city")} autoComplete="address-level2" required /></div>
+            <div className="field" style={{ flex: "1 1 140px" }}><label htmlFor="vh-st">State</label>
+              <select id="vh-st" className="input" value={f.state} onChange={set("state")} required><option value="">Choose</option>{NG_STATES.map((x) => <option key={x} value={x}>{x}</option>)}</select></div>
+            <div className="field" style={{ flex: "1 1 120px" }}><label htmlFor="vh-pc">Postal code</label><input id="vh-pc" className="input" inputMode="numeric" value={f.postalCode} onChange={set("postalCode")} placeholder="100001" autoComplete="postal-code" required /></div>
+          </div>
+          <div className="field"><label htmlFor="vh-bvn">BVN (11 digits)</label><input id="vh-bvn" className="input" inputMode="numeric" value={f.bvn} onChange={set("bvn")} autoComplete="off" required />
+            <span className="muted" style={{ fontSize: 13 }}>The card company uses your BVN to confirm it&apos;s you. We pass it to them once and don&apos;t keep it. Dial *565*0# to see your BVN. Your name, date of birth and phone must match it.</span></div>
+        </>
+      )}
       {err && <div className="form-error" role="alert">{err}</div>}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : "Save and continue"}</button>
@@ -224,20 +276,24 @@ function CardSheet({ card, overview, balance, onAddMoney, onClose, onChanged }: 
         <div><span className="muted">On the card</span><strong>{left === null ? "…" : centsLabel(left)}</strong></div>
         <div><span className="muted">Status</span><strong>{STATUS[status].label}</strong></div>
       </div>
-      {status === "pending" && <div className="tr-status info" role="status">We&apos;re still confirming this card with the card company. Your money is on hold, not taken. We&apos;ll email you when it&apos;s settled.</div>}
+      {status === "pending" && <div className="tr-status info" role="status">The card company is checking your details before the card can be used. This can take a few minutes. Your money is on hold, not taken, and we&apos;ll email you when it&apos;s ready.</div>}
 
       {usable && (details ? (
         <div className="vcard-details">
           <dl className="ap-facts">
-            <dt>Card number</dt><dd><code className="ap-code">{group4(details.number)}</code> <Copy text={details.number.replace(/\s/g, "")} /></dd>
+            {details.mode === "plain"
+              ? <><dt>Card number</dt><dd><code className="ap-code">{group4(details.number)}</code> <Copy text={details.number.replace(/\s/g, "")} /></dd></>
+              : <><dt>Card number</dt><dd><SecureField d={details} what="number" /></dd></>}
             <dt>Expires</dt><dd><code className="ap-code">{details.expiry}</code> <Copy text={details.expiry} /></dd>
-            <dt>CVV</dt><dd><code className="ap-code">{details.cvv}</code> <Copy text={details.cvv} /></dd>
+            {details.mode === "plain"
+              ? <><dt>CVV</dt><dd><code className="ap-code">{details.cvv}</code> <Copy text={details.cvv} /></dd></>
+              : <><dt>CVV</dt><dd><SecureField d={details} what="cvv2" /></dd></>}
             <dt>Name</dt><dd>{details.nameOnCard}</dd>
             {details.address && <><dt>Billing address</dt><dd className="selectable">{details.address}</dd></>}
             {details.zip && <><dt>ZIP code</dt><dd><code className="ap-code">{details.zip}</code> <Copy text={details.zip} /></dd></>}
           </dl>
           <button type="button" className="btn btn-ghost ap-mini" onClick={() => setDetails(null)}>Hide card number</button>
-          <p className="muted" style={{ fontSize: 12, margin: 0 }}>Hidden again after one minute. Never share these with anyone, including us.</p>
+          <p className="muted" style={{ fontSize: 12, margin: 0 }}>Hidden again after one minute. Never share these with anyone, including us.{details.mode === "secure" ? " The number and CVV are shown by the card company's secure viewer; press and hold to copy them. If they don't appear, tap Help." : ""}</p>
         </div>
       ) : (
         <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void show()}>{busy ? "Loading…" : "Show card number"}</button>
