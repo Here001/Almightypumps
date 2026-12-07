@@ -148,11 +148,16 @@ export async function syncServices(db: Db, providerId: string) {
         target: [smmServices.providerId, smmServices.providerServiceId],
         set: {
           name: excluded("name"), category: excluded("category"), type: excluded("type"), providerRate: excluded("provider_rate"),
-          rateKobo: excluded("rate_kobo"), minQty: excluded("min_qty"), maxQty: excluded("max_qty"), refill: excluded("refill"),
+          minQty: excluded("min_qty"), maxQty: excluded("max_qty"), refill: excluded("refill"),
           cancel: excluded("cancel"), updatedAt: excluded("updated_at"),
           platform: excluded("platform"), kind: excluded("kind"), displayName: excluded("display_name"),
           hiddenReason: reason, active: sql`${reason} IS NULL`, providerRecommended: excluded("provider_recommended"), providerExtra: excluded("provider_extra"),
         },
+        // Only rewrite a service when the provider changed something (name, cost, limits, flags) or it must come
+        // back on sale / go off sale. The selling price is not set here: reprice() below works it out from the cost.
+        setWhere: sql`(${smmServices.name}, ${smmServices.category}, ${smmServices.type}, ${smmServices.providerRate}, ${smmServices.minQty}, ${smmServices.maxQty}, ${smmServices.refill}, ${smmServices.cancel}, ${smmServices.platform}, ${smmServices.kind}, ${smmServices.displayName}, ${smmServices.providerRecommended}, ${smmServices.providerExtra})
+          IS DISTINCT FROM (excluded.name, excluded.category, excluded.type, excluded.provider_rate, excluded.min_qty, excluded.max_qty, excluded.refill, excluded.cancel, excluded.platform, excluded.kind, excluded.display_name, excluded.provider_recommended, excluded.provider_extra)
+          OR ${smmServices.hiddenReason} IS DISTINCT FROM ${reason}`,
       });
   }
 

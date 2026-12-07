@@ -48,7 +48,8 @@ export async function syncGiftProducts(db: Db) {
       skipped += list.length - rows.length;
       for (const p of rows) {
         await db.insert(giftProducts).values({ productId: p.id, country: p.country, name: p.name.slice(0, 160), brand: p.brand.slice(0, 120), data: p.data, seenAt: now })
-          .onConflictDoUpdate({ target: giftProducts.productId, set: { country: p.country, name: p.name.slice(0, 160), brand: p.brand.slice(0, 120), data: p.data, seenAt: now } });
+          .onConflictDoUpdate({ target: giftProducts.productId, set: { country: p.country, name: p.name.slice(0, 160), brand: p.brand.slice(0, 120), data: p.data, seenAt: now },
+            setWhere: sql`(${giftProducts.country}, ${giftProducts.name}, ${giftProducts.brand}, ${giftProducts.data}) IS DISTINCT FROM (excluded.country, excluded.name, excluded.brand, excluded.data)` }); // unchanged rows are left alone
         seen.push(p.id);
       }
       const totalPages = Array.isArray(r) ? 1 : r.totalPages ?? 1;

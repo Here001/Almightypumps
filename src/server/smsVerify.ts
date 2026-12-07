@@ -67,7 +67,7 @@ export async function syncSmsServices(db: Db) {
   await db.transaction(async (tx) => {
     for (let i = 0; i < names.length; i += 500) {
       await tx.insert(smsServices).values(names.slice(i, i + 500).map((name) => ({ name, label: found.get(name) || null, seenAt: now })))
-        .onConflictDoUpdate({ target: smsServices.name, set: { seenAt: now, label: sql`excluded.label` } });
+        .onConflictDoUpdate({ target: smsServices.name, set: { seenAt: now, label: sql`excluded.label` }, setWhere: sql`${smsServices.label} IS DISTINCT FROM excluded.label` }); // unchanged rows are left alone
     }
     await tx.delete(smsServices).where(notInArray(smsServices.name, names));
   });

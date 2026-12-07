@@ -52,6 +52,8 @@ export async function syncTravelPackages(db: Db) {
       await tx.insert(travelPackages).values(rows.slice(i, i + 300)).onConflictDoUpdate({
         target: travelPackages.code,
         set: { slug: sql`excluded.slug`, name: sql`excluded.name`, priceE4: sql`excluded.price_e4`, volumeBytes: sql`excluded.volume_bytes`, duration: sql`excluded.duration`, durationUnit: sql`excluded.duration_unit`, locations: sql`excluded.locations`, description: sql`excluded.description`, seenAt: now },
+        // Only rewrite a row when something about the package really changed (most syncs change nothing).
+        setWhere: sql`(${travelPackages.slug}, ${travelPackages.name}, ${travelPackages.priceE4}, ${travelPackages.volumeBytes}, ${travelPackages.duration}, ${travelPackages.durationUnit}, ${travelPackages.locations}, ${travelPackages.description}) IS DISTINCT FROM (excluded.slug, excluded.name, excluded.price_e4, excluded.volume_bytes, excluded.duration, excluded.duration_unit, excluded.locations, excluded.description)`,
       });
     }
     await tx.delete(travelPackages).where(notInArray(travelPackages.code, rows.map((r) => r.code)));

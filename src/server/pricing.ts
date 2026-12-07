@@ -122,13 +122,12 @@ const effectiveMarkup = sql`coalesce(
  */
 export async function reprice(db: DbOrTx, where?: SQL): Promise<number> {
   const fx = sql`(SELECT p.fx_kobo_per_unit FROM smm_providers p WHERE p.id = "smm_services"."provider_id")`;
+  const price = sql`greatest(1, ceil(${smmServices.providerRate}::numeric * ${fx} * (10000 + ${effectiveMarkup}) / 10000))::bigint`;
+  // Only touch services whose price really changes (a sync usually changes a handful, not the whole catalogue).
   const res = await db
     .update(smmServices)
-    .set({
-      rateKobo: sql`greatest(1, ceil(${smmServices.providerRate}::numeric * ${fx} * (10000 + ${effectiveMarkup}) / 10000))::bigint`,
-      updatedAt: new Date(),
-    })
-    .where(where)
+    .set({ rateKobo: price, updatedAt: new Date() })
+    .where(and(where, sql`${smmServices.rateKobo} IS DISTINCT FROM ${price}`))
     .returning({ id: smmServices.id });
   return res.length;
 }

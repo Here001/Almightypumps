@@ -266,6 +266,13 @@ Hosting on Vercel (functions in `fra1` next to the Frankfurt database).
   close refund, old Flutterwave card after the switch); the secure card-number viewer and real field names need Sudo sandbox keys:
   check `[sudo]` / `[vcards]` logs on the first real calls. Owner must: sign up at Sudo, finish business checks, fund a USD account,
   put SUDO_API_KEY in Vercel, pick Sudo in the admin. Reported Sudo pricing (unconfirmed): ~$500/month for USD programmes + per-card fees.
+- CATALOGUE SYNCS WRITE ONLY WHAT CHANGED (2026-12-07, owner's request): the upserts in `syncServices` (smm.ts), `syncTravelPackages`,
+  `syncSmsServices`, `syncGiftProducts` have a `setWhere … IS DISTINCT FROM excluded…`, and `reprice()` only touches rows whose price
+  changes; the SMM upsert no longer sets rate_kobo on conflict (reprice does). Local test: unchanged catalogue = 0 rows written,
+  5 changed = 5 written. FACTS checked on Neon main that day: travel/SMS/gift catalogues already sync once a DAY (SYNC_EVERY_MS 24h,
+  from the sweeps in the sync-orders cron), ~6k rows a day, not 250k an hour; the Boost (smm_services) catalogue has NO automatic
+  sync (admin button only; last live sync 2026-11-08). Neon stays awake because cron-job.org calls sync-orders every 5 min and
+  escrow every 15 min, not because of catalogue writes.
 - Login security (2026-11-04): `PasswordInput.tsx` eye toggle on all password fields; "Remember me" on /login =
   30-day cookie + JWT claim r=1, otherwise a browser-session cookie with a 12h token (`startSession(userId, remember)`;
   password change / log-out-others keep the current choice); remembered email in localStorage `ap_login_email`
