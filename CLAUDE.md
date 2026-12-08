@@ -273,6 +273,12 @@ Hosting on Vercel (functions in `fra1` next to the Frankfurt database).
   from the sweeps in the sync-orders cron), ~6k rows a day, not 250k an hour; the Boost (smm_services) catalogue has NO automatic
   sync (admin button only; last live sync 2026-11-08). Neon stays awake because cron-job.org calls sync-orders every 5 min and
   escrow every 15 min, not because of catalogue writes.
+  DAILY BOOST SYNC (2026-12-08, owner's yes): `syncServicesDaily` in smm.ts, last step of the sync-orders cron (only if the run is
+  under 20 s): one connected provider per run when its last sync is >24h old; a failed try waits 1h; state in app_settings
+  `boost_sync` {at, tried} per provider id. Admin "hidden" choices and stars survive; services in the owner's old turn-off-by-price
+  ranges that are NEW at the provider do appear on sale (that tool was a one-off). Cron reply has `boostCatalogue`. Live 2026-12-08.
+  NEON DEV BRANCH WAS DELETED by the owner on 2026-12-06 (confirmed: branch not found), so preview deployments have no database;
+  owner said push this change straight to live. Each later change still needs its own yes; ask whether to recreate a dev branch.
 - Login security (2026-11-04): `PasswordInput.tsx` eye toggle on all password fields; "Remember me" on /login =
   30-day cookie + JWT claim r=1, otherwise a browser-session cookie with a 12h token (`startSession(userId, remember)`;
   password change / log-out-others keep the current choice); remembered email in localStorage `ap_login_email`

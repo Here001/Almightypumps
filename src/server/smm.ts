@@ -175,6 +175,32 @@ export async function syncServices(db: Db, providerId: string) {
   return { upserted: values.length - restricted, skipped, restricted, hidden: hidden.length };
 }
 
+const BOOST_SYNC_EVERY_MS = 24 * 3600_000;
+const BOOST_SYNC_RETRY_MS = 3600_000;
+
+/**
+ * Once a day, refresh each connected provider's catalogue (prices, limits, new and dropped services).
+ * Called from the sync-orders cron: at most one provider per run, and a failed try waits an hour.
+ * Only rows that changed are written, so a quiet day costs almost nothing.
+ */
+export async function syncServicesDaily(db: Db) {
+  const state = await readSetting<{ at: Record<string, string>; tried: Record<string, string> }>(db, "boost_sync", { at: {}, tried: {} });
+  const providers = await db.select({ id: smmProviders.id, name: smmProviders.name }).from(smmProviders).where(eq(smmProviders.active, true));
+  const now = Date.now();
+  const age = (iso?: string) => (iso ? now - Date.parse(iso) : Infinity);
+  const due = providers.find((p) => age(state.at[p.id]) > BOOST_SYNC_EVERY_MS && age(state.tried[p.id]) > BOOST_SYNC_RETRY_MS);
+  if (!due) return { synced: null };
+  const stamp = new Date(now).toISOString();
+  const live = new Set(providers.map((p) => p.id));
+  const keep = (m: Record<string, string>) => Object.fromEntries(Object.entries(m).filter(([id]) => live.has(id)));
+  // Note the try first, so a provider that is down isn't asked again every five minutes.
+  await writeSetting(db, "boost_sync", { at: keep(state.at), tried: { ...keep(state.tried), [due.id]: stamp } });
+  const result = await syncServices(db, due.id);
+  await writeSetting(db, "boost_sync", { at: { ...keep(state.at), [due.id]: stamp }, tried: { ...keep(state.tried), [due.id]: stamp } });
+  console.info(`[provider] daily sync ${due.name}: ${JSON.stringify(result)}`);
+  return { synced: due.name, ...result };
+}
+
 const serviceColumns = {
   id: smmServices.publicId, name: smmServices.name, category: smmServices.category, type: smmServices.type,
   rateKobo: smmServices.rateKobo, min: smmServices.minQty, max: smmServices.maxQty, refill: smmServices.refill, cancel: smmServices.cancel,

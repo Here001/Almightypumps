@@ -1,6 +1,6 @@
 import { getDb } from "@/server/db";
 import { requireCron, route } from "@/server/http";
-import { retryQueuedOrders, syncOrders } from "@/server/smm";
+import { retryQueuedOrders, syncOrders, syncServicesDaily } from "@/server/smm";
 import { refreshUsdRate } from "@/server/pricing";
 import { sweepVerifications } from "@/server/smsVerify";
 import { pruneRateLimits } from "@/server/rateLimit";
@@ -19,6 +19,7 @@ export const maxDuration = 60;
 
 export const GET = route(async (req: Request) => {
   requireCron(req);
+  const started = Date.now();
   const db = getDb();
   const orders = await syncOrders(db);
   // Boost orders that were waiting for the provider's balance to be topped up.
@@ -44,5 +45,7 @@ export const GET = route(async (req: Request) => {
   // Parcel tracking updates.
   const ships = await sweepShipments(db).catch((e) => { console.error("[cron] shipments", e); return null; });
   await alertStuckInstantOrders(db).catch((e) => console.error("[cron] stuck alert", e));
-  return { ...orders, shipmentsTracked: ships?.checked ?? 0, photosMoved: photos?.moved ?? 0, transfersChecked: transfers?.checked ?? 0, referralsPaid: referrals?.paid ?? 0, queuedSent: queued?.sent ?? 0, queuedWaiting: queued ? queued.queued - queued.sent - queued.refunded : 0, giftChecked: gift?.checked ?? 0, topupChecked: topup?.checked ?? 0, travelChecked: travel?.checked ?? 0, usdRateRefreshed: fx?.refreshed ?? false, verifyChecked: verify?.checked ?? 0, cardsSettled: cards?.settled ?? 0 };
+  // Once a day: refresh the Boost catalogue from each provider. Last, and only if this run still has time for it.
+  const catalogue = Date.now() - started < 20_000 ? await syncServicesDaily(db).catch((e) => { console.error("[cron] boost catalogue", e); return null; }) : null;
+  return { ...orders, shipmentsTracked: ships?.checked ?? 0, photosMoved: photos?.moved ?? 0, transfersChecked: transfers?.checked ?? 0, referralsPaid: referrals?.paid ?? 0, queuedSent: queued?.sent ?? 0, queuedWaiting: queued ? queued.queued - queued.sent - queued.refunded : 0, giftChecked: gift?.checked ?? 0, topupChecked: topup?.checked ?? 0, travelChecked: travel?.checked ?? 0, usdRateRefreshed: fx?.refreshed ?? false, verifyChecked: verify?.checked ?? 0, cardsSettled: cards?.settled ?? 0, boostCatalogue: catalogue?.synced ?? null };
 });
