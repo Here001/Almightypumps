@@ -443,6 +443,10 @@ Hosting on Vercel (functions in `fra1` next to the Frankfurt database).
   off and asked for a switch, not removal): app_settings `checkout_options` {bankTransfer, ussd} (default both ON) →
   `startFunding` sends Flutterwave `payment_options` = card[,banktransfer][,ussd]. Admin → Payments to confirm, "Fund wallet page
   (Flutterwave)" (`AdminCheckoutOptions.tsx`, /api/admin/checkout-options). Card is always on.
+- FUND WALLET MAIN SWITCH (2026-12-08, owner: "turn off the Flutterwave pay option until I set it up"): `checkout_options.enabled`
+  (default ON; OFF on live since 2026-12-08). Off = the Fund wallet form is hidden on the dashboard (`payOnline` prop) and
+  `startFunding` answers 503; manual bank transfer / crypto top-ups are separate and stay. Owner turns it on in Admin → Payments to
+  confirm → "Fund wallet page (Flutterwave)" → "Fund wallet (pay online)". Live 2026-12-08 with the owner's yes.
 - AUTOMATIC BANK TRANSFER (2026-11-04, owner chose "both", migration 0027 `virtual_accounts`, `src/server/bankTransfer.ts`,
   `BankTransfer.tsx` in the Wallet tab, `AdminBankTransfer.tsx` on /admin/payments, /api/wallet/bank-transfer {onetime|permanent|check},
   /api/admin/bank-transfer): Flutterwave POST /virtual-account-numbers. One-time = exact amount, no BVN, expires (~1h);
