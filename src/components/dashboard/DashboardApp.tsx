@@ -74,6 +74,8 @@ type Props = {
   me: { name: string; email: string; phone: string | null; sellerStatus: string };
   /** Services the admin has switched off (Admin → Services on/off). */
   off: string[];
+  /** Flutterwave "Fund wallet" form shown? (Admin → Payments to confirm → Fund wallet page.) */
+  payOnline: boolean;
   /** Admin's order for the Services tiles. */
   tileOrder: string[];
   shopCategories: { slug: string; name: string; description: string; icon: string; products: number }[];
@@ -437,7 +439,7 @@ function Dashboard(props: Props) {
                 <div className="big">{show(props.wallet.available)}</div>
                 {currency === "USD" && !hideBal && <p className="muted" style={{ fontSize: 13 }}>{charge(props.wallet.available)} · your wallet is in Naira; dollar amounts are approximate.</p>}
                 <p className="muted" style={{ fontSize: 14 }}>{show(props.wallet.held)} held for orders, escrow and withdrawals</p>
-                <FundWallet />
+                {props.payOnline && <FundWallet />}
               </section>
               <BankTransfer />
               <ManualPay />

@@ -12,6 +12,7 @@ import { getMinOrderKobo, getUsdRateKobo } from "@/server/pricing";
 import { hubCategories, myShopOrders } from "@/server/shop";
 import { effectiveSellerStatus } from "@/server/sellers";
 import { DashboardApp } from "@/components/dashboard/DashboardApp";
+import { getCheckoutOptions } from "@/server/payments";
 
 export const metadata: Metadata = { title: { absolute: "Dashboard · Almighty Pumps" }, robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -28,7 +29,7 @@ export default async function DashboardPage() {
   if (!user) redirect("/login");
   const db = getDb();
   const [wallet] = await db.select().from(wallets).where(eq(wallets.userId, user.id));
-  const [history, orders, trades, catalog, minOrderKobo, usdRateKobo, shopCats, shopOrders, off, order, recent] = await Promise.all([
+  const [history, orders, trades, catalog, minOrderKobo, usdRateKobo, shopCats, shopOrders, off, order, recent, checkout] = await Promise.all([
     db.select().from(ledgerEntries).where(eq(ledgerEntries.walletId, wallet.id)).orderBy(desc(ledgerEntries.createdAt)).limit(20),
     myOrders(db, user.id),
     myTrades(db, user.id),
@@ -40,6 +41,7 @@ export default async function DashboardPage() {
     offServices(db),
     tileOrder(db),
     recentOrders(db, user.id),
+    getCheckoutOptions(db),
   ]);
 
   return (
@@ -53,6 +55,7 @@ export default async function DashboardPage() {
       usdRateKobo={usdRateKobo}
       shopCategories={shopCats}
       off={off}
+      payOnline={checkout.enabled}
       tileOrder={order}
       recent={recent}
       shopOrders={shopOrders.map((o) => ({ id: o.id, product: o.product, amount: o.amount, status: o.status, content: o.content, note: o.note, when: when(o.createdAt) }))}

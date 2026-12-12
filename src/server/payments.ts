@@ -18,11 +18,14 @@ import { alertCustomer, alertNaira } from "./customerAlerts";
 import { namesMatch } from "@/core/names";
 import { readSetting, writeSetting } from "./appSettings";
 
-/** Which ways to pay show on Flutterwave's checkout page ("Fund wallet"). Card is always on. Admin → Payments to confirm. */
-export type CheckoutOptions = { bankTransfer: boolean; ussd: boolean };
-const CHECKOUT_DEFAULTS: CheckoutOptions = { bankTransfer: true, ussd: true };
+/**
+ * Flutterwave's checkout ("Fund wallet"). `enabled` off = customers don't see the Fund wallet form at all and can't start
+ * a payment (payments already started can still be confirmed). The other two pick what shows on Flutterwave's page.
+ */
+export type CheckoutOptions = { enabled: boolean; bankTransfer: boolean; ussd: boolean };
+const CHECKOUT_DEFAULTS: CheckoutOptions = { enabled: true, bankTransfer: true, ussd: true };
 export const getCheckoutOptions = (db: Db) => readSetting(db, "checkout_options", CHECKOUT_DEFAULTS);
-export const saveCheckoutOptions = (db: Db, o: CheckoutOptions) => writeSetting(db, "checkout_options", { bankTransfer: !!o.bankTransfer, ussd: !!o.ussd });
+export const saveCheckoutOptions = (db: Db, o: CheckoutOptions) => writeSetting(db, "checkout_options", { enabled: !!o.enabled, bankTransfer: !!o.bankTransfer, ussd: !!o.ussd });
 
 /**
  * Ask the bank (through Flutterwave) whose name an account is in. Returns the name, "invalid" when the bank says the
@@ -74,6 +77,7 @@ export async function startFunding(db: Db, userId: string, amount: Kobo) {
   if (!u) throw notFound("Account");
   const reference = paymentReference("fund");
   const opts = await getCheckoutOptions(db);
+  if (!opts.enabled) throw new AppError(503, "PAUSED", "Paying online isn't available right now. Please use one of the other ways to add money.");
   const paymentOptions = ["card", opts.bankTransfer ? "banktransfer" : "", opts.ussd ? "ussd" : ""].filter(Boolean).join(",");
   await db.insert(payments).values({ userId, reference, amount, provider: "flutterwave" });
   const data = await flutterwave<{ link: string }>("/payments", {
