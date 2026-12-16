@@ -5,13 +5,15 @@ import { api, naira } from "./api";
 
 const naira_ = naira;
 
+type FsPreview = { app: string; product: string; error: boolean; countries: { label: string; rate: number; costUsd: number; priceKobo: number }[] };
 type Overview = {
-  config: { markupBps: number; enabled: boolean; syncedAt: string | null };
+  config: { markupBps: number; enabled: boolean; syncedAt: string | null; fivesim: { enabled: boolean; minRate: number; markupBps: number; routes: Record<string, string> } };
+  fivesim: { configured: boolean; balance: { usd: number | null; error: string | null }; preview: FsPreview[]; bySupplier: { provider: string; completed: number; refunded: number }[] };
   configured: boolean;
   balance: { usd: number | null; error: string | null };
   usdRateKobo: number;
   stats: { completed: number; refunded: number; pending: number; revenueKobo: number; costKobo: number };
-  recent: { id: string; service: string; status: string; priceKobo: number; costMilli: number; createdAt: string; email: string }[];
+  recent: { id: string; service: string; status: string; priceKobo: number; costMilli: number; createdAt: string; email: string; provider: string; country: string | null }[];
   services: { name: string; label: string; hidden: boolean; costMilli: number | null; costKobo: number | null; markupPriceKobo: number | null; fixedPriceKobo: number | null; priceKobo: number | null }[];
 };
 type Msg = { ok: boolean; text: string } | null;
@@ -27,12 +29,15 @@ export function AdminVerify() {
   const [onlyFixed, setOnlyFixed] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [priceInput, setPriceInput] = useState("");
+  const [fs, setFs] = useState({ minRate: "", markup: "", apps: "" });
 
   const load = useCallback(async () => {
     try {
       const d = await api<Overview>("/api/admin/verify");
       setData(d);
       setMarkup(String(d.config.markupBps / 100));
+      const f = d.config.fivesim;
+      setFs({ minRate: String(f.minRate), markup: String(f.markupBps / 100), apps: Object.entries(f.routes).map(([a, b]) => (a === b ? a : `${a}=${b}`)).join("\n") });
     } catch (e) {
       setError((e as Error).message);
     }
@@ -82,6 +87,7 @@ export function AdminVerify() {
   const m = Number(markup);
   const example = data.usdRateKobo ? Math.ceil(((500 * data.usdRateKobo) / 1000) * (1 + (Number.isFinite(m) ? m : 0) / 100) / 1000) * 1000 : 0;
   const profit = data.stats.revenueKobo - data.stats.costKobo;
+  const f5 = data.config.fivesim;
 
   return (
     <>
@@ -115,6 +121,56 @@ export function AdminVerify() {
           <p className="muted" style={{ fontSize: 13 }}>Status: <strong>{data.config.enabled ? "On sale" : "Paused"}</strong></p>
         </form>
         {msg && <div className={msg.ok ? "form-ok" : "form-error"} role={msg.ok ? "status" : "alert"}>{msg.text}</div>}
+      </section>
+
+      <section className="card glass">
+        <h2>Second supplier</h2>
+        <p className="muted" style={{ fontSize: 13 }}>
+          5sim has numbers from many countries. The apps you list here are sold from 5sim instead of TextVerified: the customer picks a country, and only countries
+          where enough numbers really receive the code are offered. If nothing passes, the app goes back to the US number.
+        </p>
+        {!data.fivesim.configured ? (
+          <div className="form-error" role="alert">Not connected: add FIVESIM_API_KEY in Vercel (5sim.net → Profile → API key), then redeploy.</div>
+        ) : (
+          <p className="muted" style={{ fontSize: 13 }}>
+            5sim balance: <strong>{data.fivesim.balance.usd !== null ? `$${data.fivesim.balance.usd.toFixed(2)}` : "–"}</strong>{data.fivesim.balance.error ? ` (${data.fivesim.balance.error})` : " · top up on 5sim.net"} · Status: <strong>{f5.enabled ? "On" : "Off"}</strong>
+          </p>
+        )}
+        <form style={{ display: "flex", flexDirection: "column", gap: 12 }} onSubmit={(e) => { e.preventDefault(); void act({ action: "fivesim", minRate: Number(fs.minRate), markupPercent: Number(fs.markup), apps: fs.apps }, "Second supplier settings saved."); }}>
+          <div className="field">
+            <label htmlFor="fs-apps">Apps sold from 5sim (one per line)</label>
+            <textarea id="fs-apps" className="input" rows={3} value={fs.apps} onChange={(e) => setFs({ ...fs, apps: e.target.value })} placeholder="telegram" style={{ maxWidth: 320 }} />
+            <span className="muted" style={{ fontSize: 13 }}>Use the app&apos;s name from the list below. If 5sim calls it something else, write ourname=5simname.</span>
+          </div>
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+            <div className="field"><label htmlFor="fs-rate">Lowest delivery rate to sell (%)</label><input id="fs-rate" className="input" inputMode="numeric" value={fs.minRate} onChange={(e) => setFs({ ...fs, minRate: e.target.value })} style={{ maxWidth: 140 }} /></div>
+            <div className="field"><label htmlFor="fs-markup">Markup on 5sim&apos;s price (%)</label><input id="fs-markup" className="input" inputMode="decimal" value={fs.markup} onChange={(e) => setFs({ ...fs, markup: e.target.value })} style={{ maxWidth: 140 }} /></div>
+          </div>
+          <p className="muted" style={{ fontSize: 13 }}>An app&apos;s fixed price still applies when it is higher than cost + this markup, so a 5sim number is never sold below that.</p>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button className="btn btn-primary" disabled={busy}>Save</button>
+            <button type="button" className="btn btn-ghost" disabled={busy || !data.fivesim.configured} onClick={() => void act({ action: "fivesim", enabled: !f5.enabled }, f5.enabled ? "5sim is off: every app uses TextVerified again." : "5sim is on for the apps listed.")}>
+              {f5.enabled ? "Turn 5sim off" : "Turn 5sim on"}
+            </button>
+          </div>
+        </form>
+        {data.fivesim.preview.map((p) => (
+          <div key={p.app}>
+            <h3 style={{ fontSize: 15, margin: "8px 0 4px" }}>{p.app}: what customers would see now</h3>
+            {p.error ? <div className="form-error" role="alert">5sim doesn&apos;t know “{p.product}”. Check the name.</div> : p.countries.length === 0 ? <div className="empty">No country reaches {f5.minRate}% right now, so {p.app} uses the US number.</div> : (
+              <ul className="vc-admin-list">
+                {p.countries.map((c) => (
+                  <li key={c.label}><span><strong>{c.label}</strong></span><span className="muted" style={{ fontSize: 13 }}>{c.rate}% delivered · cost ${c.costUsd.toFixed(2)}</span><span>{naira(c.priceKobo)}</span></li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ))}
+        {data.fivesim.bySupplier.length > 0 && (
+          <p className="muted" style={{ fontSize: 13 }}>
+            Last 30 days: {data.fivesim.bySupplier.map((b) => `${b.provider === "fivesim" ? "5sim" : "TextVerified"} ${b.completed} delivered / ${b.refunded} refunded`).join(" · ")}
+          </p>
+        )}
       </section>
 
       <section className="card glass">
@@ -172,7 +228,7 @@ export function AdminVerify() {
           <ul className="vc-admin-list">
             {data.recent.map((r) => (
               <li key={r.id}>
-                <span style={{ minWidth: 0, overflowWrap: "anywhere" }}><strong>{r.service}</strong> <span className="muted" style={{ fontSize: 13 }}>{r.email}</span></span>
+                <span style={{ minWidth: 0, overflowWrap: "anywhere" }}><strong>{r.service}</strong> <span className="muted" style={{ fontSize: 13 }}>{r.provider === "fivesim" ? `5sim${r.country ? ` · ${r.country}` : ""} · ` : ""}{r.email}</span></span>
                 <span className="muted" style={{ fontSize: 13 }}>{new Date(r.createdAt).toLocaleString("en-NG", { dateStyle: "short", timeStyle: "short" })}</span>
                 <span><span className={`ap-tag${r.status === "completed" ? " ok" : ""}`}>{r.status}</span> {r.status === "completed" ? naira(r.priceKobo) : ""}</span>
               </li>

@@ -475,6 +475,10 @@ export const smsVerifications = pgTable("sms_verifications", {
   serviceName: text("service_name").notNull(),
   label: text("label"),
   providerId: text("provider_id").unique(),
+  /** Who rented the number (0042). 5sim ids are stored as "5s_<id>". */
+  provider: text("provider").$type<"textverified" | "fivesim">().notNull().default("textverified"),
+  country: text("country"),
+  operator: text("operator"),
   number: text("number"),
   status: text("status").$type<"pending" | "completed" | "refunded" | "failed">().notNull().default("pending"),
   priceKobo: bigint("price_kobo", { mode: "number" }).notNull(),

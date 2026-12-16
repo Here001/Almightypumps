@@ -9,8 +9,9 @@ import { useCurrency } from "./Currency";
 type Service = { name: string; label: string; popular: boolean; priceKobo: number | null };
 type Verification = {
   id: string; service: string; label: string; number: string | null; status: "pending" | "completed" | "refunded" | "failed";
-  priceKobo: number; code: string | null; smsText: string | null; endsAt: string | null; createdAt: string;
+  priceKobo: number; code: string | null; smsText: string | null; endsAt: string | null; createdAt: string; country?: string | null;
 };
+type CountryChoice = { country: string; label: string; priceKobo: number };
 
 const PAGE = 40;
 const fmtNumber = (n: string | null) => {
@@ -61,7 +62,7 @@ function Active({ v, onChange }: { v: Verification; onChange: (v: Verification) 
   return (
     <section className="card glass vc-active" aria-live="polite">
       <div className="vc-head">
-        <strong>{v.label}</strong>
+        <strong>{v.label}{v.country ? <span className="muted" style={{ fontWeight: 400 }}> · {v.country}</span> : null}</strong>
         <span className={`ap-tag${v.status === "completed" ? " ok" : ""}`}>{STATUS[v.status]}</span>
       </div>
       {v.number && (
@@ -129,7 +130,7 @@ export function VerifyCode({ balance, onAddMoney }: { balance: number; onAddMone
       {active && <Active v={active} onChange={update} />}
       <section className="card glass">
         <h2>Which app is the code for?</h2>
-        <p className="muted" style={{ fontSize: 14 }}>Get a US number, receive the SMS code here. You pay only if the code arrives.</p>
+        <p className="muted" style={{ fontSize: 14 }}>Get a number, receive the SMS code here. You pay only if the code arrives.</p>
         <div className="ap-search">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           <input type="search" className="input" value={q} onChange={(e) => { setQ(e.target.value); setShown(PAGE); }} placeholder="Search: WhatsApp, Telegram, Google…" aria-label="Search apps" autoComplete="off" />
@@ -187,6 +188,9 @@ function BuySheet({ service, balance, busyElsewhere, onClose, onAddMoney, onStar
   const router = useRouter();
   const { charge } = useCurrency();
   const [price, setPrice] = useState<number | null>(null);
+  // Apps on the second supplier come with a list of countries (best first); the others are US numbers.
+  const [countries, setCountries] = useState<CountryChoice[]>([]);
+  const [country, setCountry] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ref = useRef<HTMLButtonElement>(null);
@@ -194,15 +198,22 @@ function BuySheet({ service, balance, busyElsewhere, onClose, onAddMoney, onStar
   const quote = useCallback(async () => {
     setError(null);
     try {
-      const q = await api<{ priceKobo: number }>(`/api/verify/quote?service=${encodeURIComponent(service.name)}`);
-      setPrice(q.priceKobo);
-      onPriced(q.priceKobo);
+      const q = await api<{ priceKobo: number; countries?: CountryChoice[] }>(`/api/verify/quote?service=${encodeURIComponent(service.name)}`);
+      const list = q.countries ?? [];
+      setCountries(list);
+      // Keep the customer's pick if it is still on offer, else the best one.
+      const keep = list.find((c) => c.country === countryRef.current) ?? list[0] ?? null;
+      setCountry(keep?.country ?? null);
+      setPrice(keep?.priceKobo ?? q.priceKobo);
+      if (!list.length) onPriced(q.priceKobo);
     } catch (e) {
       setError((e as Error).message);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [service.name]);
 
+  const countryRef = useRef<string | null>(null);
+  countryRef.current = country;
   // Price once per opened service (the parent re-renders when it learns the price; don't loop).
   useEffect(() => { void quote(); }, [quote]);
   const closeRef = useRef(onClose);
@@ -228,11 +239,23 @@ function BuySheet({ service, balance, busyElsewhere, onClose, onAddMoney, onStar
           <button type="button" className="ap-close" onClick={onClose} aria-label="Close" ref={ref}>×</button>
         </div>
         <ol className="vc-steps">
-          <li>We give you a US mobile number.</li>
+          <li>{countries.length ? "Pick a country and we give you a mobile number there." : "We give you a US mobile number."}</li>
           <li>Enter it in {service.label} and request the code.</li>
           <li>The code shows here within a few minutes.</li>
         </ol>
         {price === null && !error && <p className="muted" role="status">Checking today&apos;s price…</p>}
+        {countries.length > 0 && (
+          <fieldset className="vc-countries">
+            <legend className="muted" style={{ fontSize: 13 }}>Country of the number</legend>
+            {countries.map((c, i) => (
+              <label key={c.country} className={`vc-country${country === c.country ? " on" : ""}`}>
+                <input type="radio" name="vc-country" checked={country === c.country} onChange={() => { setCountry(c.country); setPrice(c.priceKobo); setError(null); }} />
+                <span className="vc-country-name">{c.label}{i === 0 && <span className="ap-tag ok" style={{ marginLeft: 6 }}>Best chance</span>}</span>
+                <span className="vc-country-price">{charge(c.priceKobo)}</span>
+              </label>
+            ))}
+          </fieldset>
+        )}
         {price !== null && (
           <div className="ap-total"><span>Price</span><strong>{charge(price)}</strong></div>
         )}
@@ -248,13 +271,13 @@ function BuySheet({ service, balance, busyElsewhere, onClose, onAddMoney, onStar
           <button type="button" className="btn btn-primary" disabled={busy} onClick={async () => {
             setBusy(true); setError(null);
             try {
-              const v = await api<Verification>("/api/verify", { service: service.name, priceKobo: price });
+              const v = await api<Verification>("/api/verify", { service: service.name, priceKobo: price, ...(country ? { country } : {}) });
               router.refresh();
               onStarted(v);
             } catch (e) {
               const msg = (e as Error).message;
               setError(msg);
-              if (msg.includes("price just changed")) void quote();
+              if (msg.includes("price just changed") || msg.includes("ran out of numbers")) void quote();
             } finally {
               setBusy(false);
             }

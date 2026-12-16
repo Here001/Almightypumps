@@ -620,3 +620,28 @@ test("virtual cards: Sudo needs a Nigerian home address and an 11-digit BVN", as
   assert.ok("error" in checkHolder({ ...full, firstName: "Oluwaseunfunmilayoadebisi" }, now, true));
   assert.equal(validBvn("222 1234 5678"), true); assert.equal(validBvn("2221234567"), false); assert.equal(validBvn("abcdefghijk"), false);
 });
+
+test("second code supplier (5sim): offers, statuses, admin app list", async () => {
+  const f = await import("../src/core/fivesim.ts");
+  const prices = {
+    lithuania: { virtual34: { cost: 0.58, count: 1000, rate: 58.3 }, virtual4: { cost: 0.4, count: 50, rate: 58.3 }, virtual9: { cost: 0.2, count: 0, rate: 90 } },
+    usa: { virtual51: { cost: 0.9, count: 700, rate: 27.8 }, virtual28: { cost: 1, count: 900 } }, // no rate = unknown = not sold
+    portugal: { virtual66: { cost: 1.6, count: 88, rate: 52 } },
+    "bad country!": { x: { cost: 1, count: 5, rate: 99 } },
+  };
+  // best per country, best rate first; a tie on rate goes to the cheaper operator; no stock / no rate / below the bar are left out
+  assert.deepEqual(f.bestOffers(prices, 30).map((o) => [o.country, o.operator]), [["lithuania", "virtual4"], ["portugal", "virtual66"]]);
+  assert.deepEqual(f.bestOffers(prices, 20).map((o) => o.country), ["lithuania", "portugal", "usa"]);
+  assert.deepEqual(f.bestOffers(prices, 60), []);
+  assert.deepEqual(f.countryOffers(prices.lithuania, "lithuania", 30).map((o) => o.operator), ["virtual4", "virtual34"]);
+  assert.deepEqual(f.countryOffers(undefined, "nowhere", 30), []);
+  assert.equal(f.fiveSimOutcome("PENDING", false), "pending");
+  assert.equal(f.fiveSimOutcome("RECEIVED", false), "pending");
+  assert.equal(f.fiveSimOutcome("TIMEOUT", false), "refunded");
+  assert.equal(f.fiveSimOutcome("CANCELED", false), "refunded");
+  assert.equal(f.fiveSimOutcome("BANNED", false), "refunded");
+  assert.equal(f.fiveSimOutcome("TIMEOUT", true), "completed");
+  assert.equal(f.countryLabel("england", "England"), "England");
+  assert.equal(f.countryLabel("lithuania"), "Lithuania");
+  assert.deepEqual(f.parseRoutes("Telegram\nwhatsapp = whatsapp\nGoogle=google\n<script>=x\n"), { telegram: "telegram", whatsapp: "whatsapp", google: "google" });
+});

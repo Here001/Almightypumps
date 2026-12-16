@@ -32,6 +32,9 @@ const schema = z.object({
   TEXTVERIFIED_API_KEY: z.string().optional().default(""),
   TEXTVERIFIED_API_USERNAME: z.string().optional().default(""),
   TEXTVERIFIED_BASE_URL: z.string().url().optional().default("https://www.textverified.com"),
+  // 5sim: second supplier for verification codes (numbers from many countries). Key from 5sim.net → Profile → API key.
+  FIVESIM_API_KEY: z.string().optional().default(""),
+  FIVESIM_BASE_URL: z.string().url().optional().default("https://5sim.net"),
   // Reloadly (gift cards, airtime/data). RELOADLY_ENV = "sandbox" | "live"; empty = live on production, sandbox
   // elsewhere, and the other one is tried automatically if the keys don't work there.
   RELOADLY_CLIENT_ID: z.string().optional().default(""),

@@ -15,11 +15,11 @@ export const GET = route(async () => {
   return myVerifications(getDb(), user.id);
 });
 
-/** Rent a number: { service, priceKobo } (the price the customer agreed to). */
+/** Rent a number: { service, priceKobo, country? } (the price the customer agreed to; country = second supplier). */
 export const POST = route(async (req: Request) => {
   const user = await requireUser();
   await assertServiceOn(getDb(), "verify");
   await rateLimit(getDb(), "verifyStart", user.id);
-  const input = await body(req, z.object({ service: z.string().min(1).max(100), priceKobo: z.number().int().positive() }));
-  return startVerification(getDb(), user.id, input.service, input.priceKobo);
+  const input = await body(req, z.object({ service: z.string().min(1).max(100), priceKobo: z.number().int().positive(), country: z.string().regex(/^[a-z0-9]{2,40}$/).optional() }));
+  return startVerification(getDb(), user.id, input.service, input.priceKobo, input.country);
 });

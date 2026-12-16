@@ -9,7 +9,7 @@ export default async function VerifyAdminPage() {
     <>
       <div>
         <h1 style={{ fontSize: 28 }}>Verification codes</h1>
-        <p className="muted">One-time SMS numbers from TextVerified. Set your markup, check your TextVerified balance, and hide apps you don&apos;t want to offer.</p>
+        <p className="muted">One-time SMS numbers from TextVerified (US) and, for the apps you choose, 5sim (other countries). Set prices, check balances and hide apps you don&apos;t want to offer.</p>
       </div>
       <AdminVerify />
     </>

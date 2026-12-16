@@ -417,6 +417,13 @@ img.mk-avatar { object-fit: cover; background: var(--surface-2); }
 @keyframes vc-pulse { 0%, 100% { opacity: .3; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
 @media (prefers-reduced-motion: reduce) { .vc-dot { animation: none; } }
 .vc-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.vc-countries { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.vc-countries legend { padding: 0; margin-bottom: 6px; }
+.vc-country { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgb(var(--ov) / 0.12); cursor: pointer; min-height: 44px; }
+.vc-country.on { border-color: var(--accent); background: rgb(var(--ov) / 0.04); }
+.vc-country input { accent-color: var(--accent); flex: none; }
+.vc-country-name { flex: 1; min-width: 0; font-weight: 600; }
+.vc-country-price { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .vc-history, .vc-admin-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .vc-history li { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-top: 1px solid rgb(var(--ov) / .08); }
 .vc-admin-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid rgb(var(--ov) / .08); }
@@ -751,7 +758,7 @@ html[data-theme="light"]:has(.app-shell) body { background: var(--bg); }
 .tr-form { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: rgb(var(--ov) / 0.03); }
 .tr-reasons { display: flex; flex-direction: column; gap: 6px; }
 .tr-reason { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; cursor: pointer; }
-.tr-reason.on { border-color: var(--accent, #FF5A1F); background: rgb(255 90 31 / 0.08); }
+.tr-reason.on { border-color: var(--accent); background: rgb(255 90 31 / 0.08); }
 .tr-reason input { accent-color: #FF5A1F; margin: 0; }
 
 /* P2P tab: Marketplace / My trades / My ads & sales switch (2026-11-16) */

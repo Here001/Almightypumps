@@ -143,6 +143,23 @@ Hosting on Vercel (functions in `fra1` next to the Frankfurt database).
   cancel/timeout/provider failure. One waiting number per customer. Client polls /api/verify/[id] every
   5 s; the sync-orders cron sweeps pending ones. Keep "Allow Non-Refundable Services via API" OFF on
   TextVerified so our refunds match theirs.
+- SECOND CODE SUPPLIER: 5SIM (2026-12-16, owner: "Telegram numbers are not working, we need another source"; live data that day:
+  Telegram 12 delivered / 45 refunded on TextVerified, none since 5 Dec; migration 0042 `sms_verifications.provider` textverified|fivesim
+  + `country`, `operator`; 5sim ids stored as `5s_<id>`). `src/server/fivesim.ts` (docs 5sim.net/docs read from the site: every call is
+  a GET with `Authorization: Bearer`, prices/balance in US$, refusals are PLAIN TEXT, "no free phones" comes with status 200),
+  `src/core/fivesim.ts` (tested: `bestOffers`/`countryOffers` keep only in-stock offers whose published delivery `rate` ≥ minRate,
+  best rate first; `fiveSimOutcome`; `parseRoutes`). Config in app_settings `sms_verify.fivesim` {enabled default OFF, minRate 30,
+  markupBps 10000, routes {telegram: "telegram"}}: only the apps in `routes` use 5sim. Quote returns `countries` (best first) → buy
+  sheet shows a country list ("Best chance" on the first) → POST /api/verify {service, priceKobo, country} → `startFiveSim`: fresh
+  prices, price = max(app's fixed price, cost + 5sim markup), hold, buy (up to 3 operators of that country that cost no more; a number
+  that comes back >15% dearer is cancelled) → same pay-on-delivery as before (check → capture + `finish`; CANCELED/TIMEOUT/BANNED →
+  release; customer cancel = 5sim cancel, refused once an SMS is in). No offer passes / 5sim down → the app falls back to the US number.
+  Admin › Verification codes › "Second supplier" tab: balance, on/off, apps, lowest delivery rate, markup, live preview per app, 30-day
+  delivered/refunded per supplier. Env FIVESIM_API_KEY (FIVESIM_BASE_URL for mocks). 5sim.net is allowed in the cloud workspace.
+  TESTED ONLY AGAINST A LOCAL STAND-IN (16 steps): real buy/check/cancel field names and whether cancel/time-out refunds our 5sim
+  balance need a funded key; check `[5sim]` logs on the first real calls. FACT told to the owner: 5sim's own published Telegram rates
+  on 2026-12-16 were low (Lithuania 58%, Portugal 52%, USA 28%, most others under 15%), so this improves Telegram, it does not fix it.
+  NOT LIVE YET: needs 0042 on Neon main + push to main + the key (each with the owner's yes). Privacy page should list 5sim once on.
 - Money tools (`src/server/adminMoney.ts`, `src/components/AdminMoney.tsx`, GET /api/admin/money?view=…):
   /admin/money = platform wallet (balance, earnings by ledger kind today/7d/30d/all, customer money held,
   withdrawals to pay, open disputes); /admin/withdrawals = MANUAL payouts (owner chose manual 2026-11-03):
